@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B5D3B">
+  <title>Log in - AmataShield</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon_192.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="row between"><a href="/"><img class="logo" src="/assets/logo.svg" alt="AmataShield"></a><div data-lang-switch></div></div>
+    <div class="card" id="loginCard">
+      <h1>Welcome back</h1>
+      <p class="muted">Log in with your phone number or confirmed email, or with Google.</p>
+      <div id="ok" class="notice ok hidden"></div>
+      <form id="login" novalidate>
+        <label for="phone">Phone number or email</label>
+        <input id="phone" name="phone" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="0788 123 456 or name@example.com" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <div id="err" class="err hidden" role="alert"></div>
+        <button class="btn gold block mt14" type="submit">Log in</button>
+      </form>
+      <div class="google-box hidden" id="googleBox"><div class="or-line"><span>or</span></div><div id="googleBtn"></div><div id="gerr" class="err hidden" role="alert"></div></div>
+      <p class="center mt14"><a href="/reset.html">Forgot password?</a></p>
+      <p class="center">New here? <a href="/register.html">Create an account</a></p>
+      <p class="center small"><a href="#" data-contact>Cannot log in? Contact the team</a></p>
+    </div>
+    <div class="card hidden" id="blocked">
+      <h2>Account not active</h2>
+      <div id="blockedMsg" class="notice"></div>
+      <p><a id="docLink" href="/legal.html#conduct">Read the document</a></p>
+      <div id="appealDone" class="notice ok hidden"></div>
+      <form id="appeal" novalidate>
+        <h3>Send an appeal</h3>
+        <p class="small muted">If you think you were innocent, explain what happened. A person who did not make the first decision will review it.</p>
+        <label for="appealMsg">Your explanation</label>
+        <textarea id="appealMsg" maxlength="3000" required></textarea>
+        <div id="appealErr" class="err hidden" role="alert"></div>
+        <button class="btn block mt12" type="submit">Send appeal</button>
+      </form>
+      <button class="btn ghost block mt8" data-contact type="button">Contact the team instead</button>
+      <button class="btn ghost block mt8" id="backLogin" type="button">Back</button>
+    </div>
+    <div class="card hidden" id="contactCard">
+      <h2>Contact the team</h2>
+      <p class="small muted">For people who cannot log in: a suspended or banned account, someone else using your ID, a lost phone, or any complaint or claim. Use your account's phone number if you have one.</p>
+      <div id="contactDone" class="notice ok hidden"></div>
+      <form id="contact" novalidate>
+        <label for="c_kind">What is it about?</label>
+        <select id="c_kind"><option value="complaint">Complaint</option><option value="claim">Claim (money, milk or a decision)</option><option value="other">Something else (lost phone, my ID is used by someone else...)</option></select>
+        <label for="c_name">Your full name</label><input id="c_name" autocomplete="name" maxlength="100" required>
+        <label for="c_phone">Phone number to call you back</label><input id="c_phone" type="tel" inputmode="tel" placeholder="0788 123 456" required>
+        <label for="c_msg">What happened?</label><textarea id="c_msg" maxlength="2000" required></textarea>
+        <input id="c_website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div id="contactErr" class="err hidden" role="alert"></div>
+        <button class="btn block mt12" type="submit">Send to the team</button>
+      </form>
+      <button class="btn ghost block mt8" id="contactBack" type="button">Back to login</button>
+    </div>
+    <p class="muted small center">AmataShield records dairy deals and evidence. It is not a bank, escrow service or laboratory.</p>
+    <p class="center small"><a href="/legal.html#privacy">Privacy</a> | <a href="/legal.html#terms">Terms</a> | <a href="/legal.html#cookies">Cookies</a></p>
+    <p class="center"><a class="staff-dots" href="/staff.html" aria-label="Staff sign-in" title="Staff">&middot;&middot;&middot;</a><br><a class="staff-link muted" href="/staff.html">Staff sign-in</a></p>
+  </div>
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

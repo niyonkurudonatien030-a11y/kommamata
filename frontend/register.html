@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B5D3B">
+  <title>Create account - AmataShield</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon_192.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="row between"><a href="/"><img class="logo" src="/assets/logo.svg" alt="AmataShield"></a><div data-lang-switch></div></div>
+    <div class="card">
+      <h1>Create your account</h1>
+      <div class="google-box hidden" id="googleBox"><div id="googleBtn"></div><div class="hint center">Google fills in your name and confirmed email. You still add your phone number and document.</div><div id="gerr" class="err hidden" role="alert"></div><div class="or-line"><span>or fill in the form</span></div></div>
+      <div id="googleOn" class="notice ok hidden"></div>
+      <form id="register" novalidate>
+        <label>I am a...</label>
+        <div class="role-grid" id="roles"></div>
+        <label for="full_name">Full name *</label>
+        <input id="full_name" name="full_name" autocomplete="name" required>
+        <label for="phone">Phone number *</label>
+        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0788 123 456" required>
+        <div id="pwBox"><label for="password">Password *</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <div class="hint" id="pwHint">At least 8 characters with a letter and a number.</div></div>
+        <label for="email">Email (optional, used for login, password reset and notifications)</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com">
+        <label for="district">District</label>
+        <select id="district" name="district"></select>
+        <div id="extra"></div>
+        <fieldset class="doc-box">
+          <legend id="docTitle">Identity document *</legend>
+          <p class="small" id="docIntro">Farmers and personal accounts: a photo of your national ID, passport, driving licence or another identity document. It lets AmataShield enforce the rules fairly. Only staff see it.</p>
+          <label for="doc_type">Document</label>
+          <select id="doc_type"></select>
+          <label for="doc_number" id="docNumLabel">Document number</label>
+          <input id="doc_number" maxlength="40" autocomplete="off">
+          <label for="doc_file">Photo or PDF of the document *</label>
+          <input id="doc_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+          <div class="hint">JPG, PNG, WebP or PDF, up to 8 MB. Make sure the name and number are readable.</div>
+        </fieldset>
+        <label class="check mt12"><input type="checkbox" id="consent"> <span>I am 18 or older. I accept the <a href="/legal.html#terms" target="_blank">Terms of Use</a>, the <a href="/legal.html#conduct" target="_blank">Code of Conduct</a> and my <a href="/legal.html#roles" target="_blank">role agreement</a>, and I have read the <a href="/legal.html#privacy" target="_blank">Privacy Policy</a> (version 1.1, 2 December 2026). AmataShield stores my phone number, deal records, photos, chat messages and payment statements, shows them to the people in my deals, and keeps them on servers outside Rwanda. *</span></label>
+        <div id="err" class="err hidden" role="alert"></div>
+        <button class="btn gold block mt14" type="submit">Create account</button>
+      </form>
+      <p class="center mt14">Already registered? <a href="/login.html">Log in</a></p>
+    </div>
+  </div>
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

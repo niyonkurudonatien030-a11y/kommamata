@@ -1,0 +1,25 @@
+{
+  "id": "/app.html",
+  "name": "AmataShield",
+  "short_name": "AmataShield",
+  "description": "Transparent milk deals for farmers, buyers, drivers and cooperatives in Rwanda: shared records, evidence and payments you can prove.",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B5D3B",
+  "theme_color": "#0B5D3B",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "food"],
+  "icons": [
+    {"src": "/assets/icon_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/assets/icon_maskable_192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/assets/icon_maskable_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "My deals", "short_name": "Deals", "url": "/app.html#/deals", "icons": [{"src": "/assets/icon_192.png", "sizes": "192x192"}]},
+    {"name": "Market", "short_name": "Market", "url": "/app.html#/market", "icons": [{"src": "/assets/icon_192.png", "sizes": "192x192"}]}
+  ]
+}
