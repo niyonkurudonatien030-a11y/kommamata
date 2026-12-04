@@ -1,4 +1,4 @@
-# Staff guide (AmataShield 1.5.1)
+# Staff guide (AmataShield 1.6)
 
 Sign in at `/staff.html` (three dots or "Staff sign-in" at the bottom of the home and login pages). Never share your sign-in.
 
@@ -59,3 +59,13 @@ Sign in at `/staff.html` (three dots or "Staff sign-in" at the bottom of the hom
 ## Rules for every staff member (Staff agreement 5.8)
 Use access only for AmataShield work; keep data confidential; step aside from cases involving you or people close to
 you; no gifts; report leaks at once. Students and volunteers are bound by the same discipline.
+
+
+## Inka corner (community posts, 1.6)
+- Posts are public. Read them in Console > **Community posts** (or `#/community`). Staff with `moderate.warn`
+  (owner, operations, dispute reviewer) see a **Hide post** button. Write the reason: the author receives it.
+- Hide posts with insults, mockery of a person, clan or region, indecent photos, ID cards, phone numbers or money
+  details, photos of other people without permission, advertising or false news. Scams and threats in posts follow the
+  same steps as other reports (same day, tell the owner, the owner reports crimes to RIB or NCSA).
+- A post report arrives as a staff notification ("URGENT - review today" for scams and harassment) with a link to the
+  post, and in Reports with the text "[Post P-...]".

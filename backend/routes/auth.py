@@ -23,7 +23,7 @@ def user_json(db, u):
             "latitude": u["latitude"], "longitude": u["longitude"], "vehicle_type": u["vehicle_type"],
             "cooperative": coop, "is_verified": bool(u["is_verified"]), "created_at": u["created_at"],
             "account_kind": u["account_kind"], "email_verified": bool(u["email_verified"]), "language": u["language"],
-            "theme": u["theme"], "notify_email": bool(u["notify_email"]), "has_photo": bool(u["photo_filename"]),
+            "theme": u["theme"], "notify_email": bool(u["notify_email"]), "daily_tips": bool(u["daily_tips"]), "has_photo": bool(u["photo_filename"]),
             "staff_role": staff_role(u), "permissions": permissions(u), "username": u["username"],
             "must_change_password": bool(u["must_change_password"]) if u["role"] == "admin" else False,
             "totp_enabled": bool(u["totp_secret"]) if u["role"] == "admin" else None,
@@ -247,7 +247,10 @@ def logout():
 @bp.get("/auth/me")
 @login_required()
 def me():
-    return jsonify({"user": user_json(get_db(), g.user)})
+    db = get_db()
+    from ..services import tips
+    tips.maybe_send(db, g.user)          # 1.6: today's "Did you know?" tip, once a day, in the app only
+    return jsonify({"user": user_json(db, g.user)})
 
 
 @bp.patch("/users/me")

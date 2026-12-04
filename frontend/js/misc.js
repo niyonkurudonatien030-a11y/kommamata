@@ -68,7 +68,7 @@ export async function profileView(main) {
       <a class="list-item" href="#/user/${u.id}">My public profile and ratings</a><a class="list-item" href="#/analytics">My analytics</a><a class="list-item" href="#/following">People I follow</a><a class="list-item" href="#/subscription">Pilot subscription (optional)</a></div>`}
     <div class="card"><h3>${icon('spark')} AI assistant language</h3><select data-act="setLang">${[['en', 'English'], ['rw', 'Kinyarwanda'], ['fr', 'Francais']].map(([v, l]) => html`<option value="${v}" ${v === lang ? 'selected' : ''}>${l}</option>`)}</select>
       <p class="hint">Language used by the AI photo reader and deal summary. Kinyarwanda output from AI is machine-generated and should be checked by a fluent speaker.</p></div>
-    <div class="card"><a class="list-item" href="#/settings">${icon('lock', 'sm')} Settings: language, theme, password, notifications, delete account</a><a class="list-item" href="#/help">${icon('chat', 'sm')} Help, feedback and rules</a><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.1)</a></div>
+    <div class="card"><a class="list-item" href="#/settings">${icon('lock', 'sm')} Settings: language, theme, password, notifications, delete account</a><a class="list-item" href="#/help">${icon('chat', 'sm')} Help, feedback and rules</a><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.2)</a></div>
     <button class="btn danger block" data-act="logout">${icon('logout', 'sm')} Log out</button>`);
 }
 

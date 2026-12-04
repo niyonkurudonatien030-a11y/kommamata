@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.0 - 4 December 2026 (Inka corner, hot deals on the homepage, daily tips)
+- **Inka corner** (`/community.html` for everyone, `#/community` in the app): posts of six kinds - how I feel, my cow
+  (photo), amazina y'inka, ibyivugo by'amahomvu, sayings and proverbs, milk and cow words. Posts are public: visitors
+  see the author's first name, role and district only; members see the full name and profile. Likes, delete your own
+  post, report a post (scam and harassment reports are URGENT for staff), staff with `moderate.warn` hide posts with a
+  reason the author is told (audit logged). Ten posts a day per person. Tables `posts`, `post_likes`.
+- Photos are re-encoded as JPEG (max 1600 px) with **Pillow**: hidden GPS location and camera details are removed and
+  anything that is not a picture is refused. New dependency `Pillow>=10.0`; photos live in `DATA_DIR/posts`.
+- Visitors get a **"Create an account / Log in" pop-up after scrolling past every two posts**, and when they try to
+  like or book. It can always be closed ("Later").
+- **Homepage hot deals**: live numbers (open offers, litres, lowest price, completed deals), up to 6 milk offers and 4
+  buy requests with litres, price, quality range, district, role and Verified badge - never names, phones or exact
+  places (`GET /api/public/home`). Community highlights and the tip of the day.
+- **Daily "Did you know?" tips**: 26 tips (online safety and app features) in English and Kinyarwanda, one per day per
+  user in the app only (never email), switch in Me > Settings (`users.daily_tips`, table `daily_tips_sent`).
+- Privacy Policy 1.2 and Terms: public community posts, homepage deals, tips, retention of posts; Code of Conduct
+  "Respect the Inka corner". Retention script deletes posts and photos with the account. Help chat answers about the
+  Inka corner. 38 new Kinyarwanda draft labels. 9 new tests (`tests/test_v16_community.py`).
+
 ## 1.5.2 - 3 December 2026 (installable app and Android APK)
 - `manifest.webmanifest` (name, colours, start page `/app.html`, shortcuts to Deals and Market) linked from every user
   page; maskable icons `icon_maskable_192.png` and `icon_maskable_512.png`.

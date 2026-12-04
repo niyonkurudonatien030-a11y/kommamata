@@ -183,6 +183,21 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 | POST | `/api/subscriptions` | `request_subscription` |  |
 | GET | `/api/subscriptions/mine` | `mine` |  |
 
+## posts
+
+| Method | Path | Handler | Note |
+|---|---|---|---|
+| GET | `/api/posts` | `feed` |  |
+| POST | `/api/posts` | `create` |  |
+| GET | `/api/posts/<pid>` | `one` | One post (shared link). Visitors get the public version. |
+| DELETE | `/api/posts/<pid>` | `delete` |  |
+| POST | `/api/posts/<pid>/hide` | `hide` |  |
+| POST | `/api/posts/<pid>/like` | `like` |  |
+| GET | `/api/posts/<pid>/photo` | `photo` | Public, like the posts: only photos of visible posts by active accounts. |
+| POST | `/api/posts/<pid>/report` | `report` |  |
+| GET | `/api/public/home` | `public_home` | Hot deals and community highlights for visitors. Deals show no names, phones or exact places: only the |
+| GET | `/api/public/posts` | `public_feed` | The same feed for visitors without an account: no full names, no profile links. |
+
 ## public_config
 
 | Method | Path | Handler | Note |

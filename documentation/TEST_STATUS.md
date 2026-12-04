@@ -1,4 +1,13 @@
-# Test status (AmataShield 1.5.2, 3 December 2026)
+# Test status (AmataShield 1.6.0, 4 December 2026)
+
+Version 1.6.0: **161 passed, 0 failed** (`python -m pytest`), with 9 new tests in `tests/test_v16_community.py`: public
+post shows first name only and no profile link; photo cleaned of GPS and camera data and resized; posting rules
+(photo required for "My cow", text required otherwise, unknown kind, non-image refused, visitors and staff cannot post);
+ten posts a day; likes, delete own only, paging and filter; report (URGENT staff alert) and staff hide (only roles with
+moderate.warn); homepage deals without names, phones or places; one tip a day, switch off, Kinyarwanda text, none for
+staff; tip list rotation. Headless Chrome (400 px): homepage deals and posts, public feed, join pop-up only after
+scrolling past the 2nd post, in-app feed with photo, composer, tip notification. No script errors.
+
 
 Version 1.5.2: **152 passed, 0 failed** (`python -m pytest`), with 5 new tests in `tests/test_v152_android.py`: manifest
 served and complete (icons exist), every user page links it (staff page does not), offline page and service worker,

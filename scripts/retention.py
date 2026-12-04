@@ -84,6 +84,16 @@ def run(apply=False, inactive_days=365, cfg=None):
             db.execute("DELETE FROM verification_docs WHERE user_id=?", (u["id"],))
             db.execute("DELETE FROM payment_methods WHERE user_id=?", (u["id"],))
             db.execute("DELETE FROM follows WHERE follower_id=? OR followee_id=?", (u["id"], u["id"]))
+            # 1.6 community posts: deleted with the account (they are public, so they do not outlive it)
+            for p_ in db.execute("SELECT photo_filename FROM posts WHERE author_id=? AND photo_filename IS NOT NULL", (u["id"],)):
+                fp = Path(cfg["POSTS_DIR"]) / p_["photo_filename"]
+                if fp.exists():
+                    report["files_deleted"] += 1
+                    if apply:
+                        fp.unlink()
+            db.execute("UPDATE posts SET status='DELETED', title=NULL, body='', photo_filename=NULL WHERE author_id=?", (u["id"],))
+            db.execute("DELETE FROM post_likes WHERE user_id=?", (u["id"],))
+            db.execute("DELETE FROM daily_tips_sent WHERE user_id=?", (u["id"],))
             db.execute("UPDATE users SET full_name='Deleted user', phone=?, email=NULL, business_name=NULL, sector=NULL, "
                        "latitude=NULL, longitude=NULL, photo_filename=NULL, password_hash='!', account_status='closed', "
                        "is_active=0, closed_at=COALESCE(closed_at, ?) WHERE id=?", (f"deleted:{u['public_id']}", iso(), u["id"]))

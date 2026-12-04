@@ -32,6 +32,7 @@ export async function consoleView(main) {
       ${can('subs.review') || can('plans.manage') ? html`<a class="list-item" href="#/staff/subs">${icon('wallet', 'sm')} Pilot subscriptions</a>` : ''}
       ${can('kb.manage') ? html`<a class="list-item" href="#/staff/kb">${icon('chat', 'sm')} Train the help assistant (English and Kinyarwanda)</a>` : ''}
       ${can('system') ? html`<a class="list-item" href="#/staff/email">${icon('bell', 'sm')} Automatic email</a>` : ''}
+      ${can('moderate.warn') ? html`<a class="list-item" href="#/community">${icon('cow', 'sm')} Community posts (Inka corner): read and hide</a>` : ''}
       ${can('site.manage') ? html`<a class="list-item" href="#/staff/site">${icon('file', 'sm')} Business and legal details (Privacy Policy page)</a>` : ''}
       ${can('staff.manage') ? html`<a class="list-item" href="#/staff/members">${icon('users', 'sm')} Staff accounts</a>` : ''}
       ${can('audit') ? html`<button class="list-item btn ghost block mt8" data-act="auditVerify">Verify audit history</button><div id="auditOut"></div>` : ''}</div>

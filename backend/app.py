@@ -11,7 +11,7 @@ from .database import close_db, get_db, init_db
 from .security import check_csrf, load_user
 from .services import mailer
 
-VERSION = "1.5.2"
+VERSION = "1.6.0"
 
 
 def mailer_ready(c):
@@ -127,6 +127,7 @@ def create_app(overrides=None):
     Path(cfg["DATA_DIR"]).mkdir(parents=True, exist_ok=True)
     Path(cfg["EVIDENCE_DIR"]).mkdir(parents=True, exist_ok=True)
     Path(cfg["DOCS_DIR"]).mkdir(parents=True, exist_ok=True)
+    Path(cfg["POSTS_DIR"]).mkdir(parents=True, exist_ok=True)
     init_db(cfg["DATABASE_PATH"], cfg["SCHEMA_PATH"])
     load_sample_if_empty(cfg)
     STAFF_SETUP["status"] = "not set: add STAFF_OWNER_USERNAME and STAFF_OWNER_PASSWORD in Render > Environment"
@@ -142,9 +143,9 @@ def create_app(overrides=None):
     app.teardown_appcontext(close_db)
 
     from .routes import (account, admin, ai, assistant, auth, chat, community, dashboard, disputes, kb, listings, payments,
-                         staff, subscriptions, transactions)
+                         posts, staff, subscriptions, transactions)
     for module in (auth, account, listings, transactions, payments, disputes, ai, dashboard, admin, staff, community,
-                   subscriptions, assistant, kb, chat):
+                   subscriptions, assistant, kb, chat, posts):
         app.register_blueprint(module.bp)
 
     @app.before_request

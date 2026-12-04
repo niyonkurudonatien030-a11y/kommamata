@@ -53,11 +53,14 @@ class ContractTests(BaseCase):
         for text in src.values():
             used |= set(re.findall(r'data-act="(\w+)"', text))
         handlers = set()
-        for name in ("deal.js", "misc.js", "account.js", "staffui.js", "analytics.js"):
+        for name in ("deal.js", "misc.js", "account.js", "staffui.js", "analytics.js", "community.js"):
             block = src[name].split("export const actions = {", 1)[1]
             handlers |= set(re.findall(r"^  (\w+):", block, flags=re.M))
         app_block = re.search(r"const ACTIONS = \{(.*?)\};", src["app.js"], flags=re.S).group(1)
         handlers |= set(re.findall(r"\b(\w+)\b", app_block))
+        # 1.6 public pages (homepage, community.html) handle their buttons with their own click listeners
+        for name in ("home.js", "pubcommunity.js"):
+            handlers |= set(re.findall(r'\[data-act="(\w+)"\]', src[name]))
         missing = sorted(a for a in used if a not in handlers)
         self.assertEqual(missing, [], f"Buttons without handlers: {missing}")
 

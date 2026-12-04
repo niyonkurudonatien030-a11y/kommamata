@@ -4,7 +4,11 @@
 
 > **What it is not.** AmataShield does not hold or send money, is not escrow or a bank, and never certifies milk as safe. It is a shared, time-stamped record. AI only *suggests*; people confirm.
 
-Version **1.5.2** (3 December 2026): AmataShield can be installed as an app and packaged as an **Android APK** with
+Version **1.6.0** (4 December 2026): the public **Inka corner** (cow photos, amazina y'inka, ibyivugo, sayings and milk
+words; visitors are invited to join after every two posts), **hot deals on the homepage** (no names or phones) and
+**daily "Did you know?" tips** about online safety and the app.
+
+Version 1.5.2 (3 December 2026): AmataShield can be installed as an app and packaged as an **Android APK** with
 PWABuilder (see `documentation/ANDROID_APK.md`). A "No internet" page replaces browser errors.
 
 Version 1.5.1 (2 December 2026): **Privacy Policy 1.1**, a staff page where the owner fills in the business and

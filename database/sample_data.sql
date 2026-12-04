@@ -36,4 +36,13 @@ UPDATE users SET username='admin', staff_role='owner', password_hash='scrypt:327
 UPDATE users SET account_kind='company' WHERE id IN (4, 8);
 UPDATE users SET account_kind='cooperative' WHERE id=9;
 UPDATE users SET policy_version='1.0';
+-- 1.6 demo community posts (fictional)
+INSERT INTO posts (public_id, author_id, kind, title, body, created_at, updated_at) VALUES ('P-DEMO0001', 2, 'feeling', 'A good morning', 'My cows gave 24 litres this morning. Rain came back to Nyabihu and the grass is green again. Thank you to everyone who buys our milk on time.', '2026-11-28T06:10:00Z', '2026-11-28T06:10:00Z');
+INSERT INTO posts (public_id, author_id, kind, title, body, created_at, updated_at) VALUES ('P-DEMO0002', 3, 'vocabulary', 'Milk words / Amagambo y''amata', 'Inshyushyu: fresh milk, still warm from milking.
+Ikivuguto: fermented (sour) milk.
+Amavuta: butter.
+Igisabo: the gourd used to churn milk into butter.
+Inkongoro: the wooden pot for drinking milk.
+Tip for buyers: ask how long ago the milk was milked.', '2026-11-29T15:30:00Z', '2026-11-29T15:30:00Z');
+INSERT INTO posts (public_id, author_id, kind, title, body, created_at, updated_at) VALUES ('P-DEMO0003', 7, 'feeling', 'Cold milk sells better', 'Since I carry my milk in a closed stainless can and deliver within two hours, the collection centre accepts all of it. Clean cans, cold milk, happy buyer.', '2026-12-01T07:45:00Z', '2026-12-01T07:45:00Z');
 COMMIT;

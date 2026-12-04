@@ -156,6 +156,16 @@ FAQ = [
            "tubimenyesha inzego zibishinzwe (urugero RIB cyangwa NCSA) ubwacu tugafatanya na zo. Ntugomba gukusanya "
            "ibimenyetso wenyine. Igihe ubuzima bw'umuntu buri mu kaga ako kanya gusa, banza uhamagare Polisi kuri 112, "
            "hanyuma utumenyeshe. Nta muntu wa AmataShield uzigera agusaba PIN, ijambo ry'ibanga cyangwa kode."},
+    {"id": "inka_corner", "keys": ["inka corner", "community", "post", "cow photo", "photo of my cow", "amazina", "ibyivugo",
+                                   "umugani", "imigani", "sayings", "poem", "ifoto y'inka", "share"],
+     "en": "Open the Inka corner (on your Home page, or /community.html) and press 'Share something'. Choose what you share: how "
+           "you feel, a photo of your cow, amazina y'inka, ibyivugo, a saying or milk words. Posts are public: people without an "
+           "account see your first name, role and district. You can delete your post at any time, and report a post that "
+           "insults or cheats people.",
+     "rw": "Fungura 'Inka corner' (ku rupapuro rwawe rw'ibanze, cyangwa /community.html) ukande 'Share something'. Hitamo icyo "
+           "usangiza: uko wiyumva, ifoto y'inka yawe, amazina y'inka, ibyivugo, umugani cyangwa amagambo y'amata. Ibyo ushyizeho "
+           "bibonwa na bose: abatafite konti babona izina ryawe rya mbere, uruhare n'akarere gusa. Ushobora gusiba ibyo washyizeho "
+           "igihe icyo ari cyo cyose."},
 ]
 
 FALLBACK = {

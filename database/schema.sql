@@ -587,3 +587,34 @@ CREATE TABLE IF NOT EXISTS site_info (
   updated_at TEXT NOT NULL,
   updated_by INTEGER REFERENCES users(id)
 );
+
+-- 1.6: community corner "Inka" - feelings, cow photos, amazina y'inka, ibyivugo, sayings and milk/cow vocabulary.
+-- Posts are public: visitors without an account see them too (first name, district and role only).
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  public_id TEXT NOT NULL UNIQUE,
+  author_id INTEGER NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL CHECK (kind IN ('feeling','cow_photo','amazina','ibyivugo','saying','vocabulary')),
+  title TEXT,
+  body TEXT NOT NULL DEFAULT '',
+  photo_filename TEXT,                      -- re-encoded JPEG without location data (EXIF removed)
+  status TEXT NOT NULL DEFAULT 'VISIBLE' CHECK (status IN ('VISIBLE','HIDDEN','DELETED')),
+  hidden_reason TEXT,
+  hidden_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_posts_feed ON posts(status, id);
+CREATE TABLE IF NOT EXISTS post_likes (
+  post_id INTEGER NOT NULL REFERENCES posts(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+-- 1.6: one "Did you know?" tip per user per day (in the app only, never by email).
+CREATE TABLE IF NOT EXISTS daily_tips_sent (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  day TEXT NOT NULL,
+  tip_id TEXT NOT NULL,
+  PRIMARY KEY (user_id, day)
+);

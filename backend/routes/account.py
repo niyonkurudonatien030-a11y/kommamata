@@ -106,9 +106,10 @@ def settings():
     lang = field(d, "language", required=False, default=u["language"], choices=("en", "rw"))
     theme = field(d, "theme", required=False, default=u["theme"], choices=("light", "night"))
     ne = field(d, "notify_email", "bool", required=False, default=bool(u["notify_email"]))
-    db.execute("UPDATE users SET language=?, theme=?, notify_email=?, updated_at=? WHERE id=?",
-               (lang, theme, 1 if ne else 0, iso(), u["id"]))
-    return jsonify({"ok": True, "language": lang, "theme": theme, "notify_email": ne})
+    dt = field(d, "daily_tips", "bool", required=False, default=bool(u["daily_tips"]))
+    db.execute("UPDATE users SET language=?, theme=?, notify_email=?, daily_tips=?, updated_at=? WHERE id=?",
+               (lang, theme, 1 if ne else 0, 1 if dt else 0, iso(), u["id"]))
+    return jsonify({"ok": True, "language": lang, "theme": theme, "notify_email": ne, "daily_tips": dt})
 
 
 OPEN_STATES = ("REQUESTED", "AGREED", "IN_TRANSIT", "DELIVERED", "ACCEPTED", "DISPUTED")

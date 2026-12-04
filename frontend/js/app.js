@@ -9,6 +9,7 @@ import * as staff from './staffui.js';
 import { initPrefs, getLang, setTheme } from './prefs.js';
 import * as alerts from './alerts.js';
 import * as analytics from './analytics.js';
+import * as community from './community.js';
 
 initPrefs();
 
@@ -38,7 +39,7 @@ const routes = [
   [/^#\/staff$/, () => staff.consoleView(main)], [/^#\/staff\/users(?:\?(.*))?$/, (q) => staff.usersView(main, q)], [/^#\/staff\/user\/(U-[0-9A-Z_]+)$/, (id) => staff.userDetailView(main, id)],
   [/^#\/staff\/docs$/, () => staff.docsView(main)], [/^#\/staff\/resets$/, () => staff.resetsView(main)], [/^#\/staff\/reports$/, () => staff.reportsView(main)],
   [/^#\/staff\/appeals$/, () => staff.appealsView(main)], [/^#\/staff\/feedback$/, () => staff.feedbackView(main)], [/^#\/staff\/subs$/, () => staff.subsView(main)],
-  [/^#\/analytics$/, () => analytics.analyticsView(main)],
+  [/^#\/analytics$/, () => analytics.analyticsView(main)], [/^#\/community(?:\/(P-[0-9A-Z]+))?$/, (pid) => community.communityView(main, pid)],
   [/^#\/staff\/members$/, () => staff.membersView(main)], [/^#\/staff\/kb$/, () => staff.kbView(main)], [/^#\/staff\/email$/, () => staff.emailView(main)], [/^#\/staff\/site$/, () => staff.siteView(main)],
 ];
 
@@ -61,7 +62,7 @@ async function render() {
 S.rerender = render;
 
 // ---------- global click handling (one listener for every data-act button) ----------
-const ACTIONS = { reload: () => render(), ...deal.actions, ...misc.actions, ...acct.actions, ...staff.actions, ...analytics.actions, marketTab, marketFilter, bookListing, cancelListing, listingFilterDeals, logout, goBack: () => history.back(),
+const ACTIONS = { reload: () => render(), ...deal.actions, ...misc.actions, ...acct.actions, ...staff.actions, ...analytics.actions, ...community.actions, marketTab, marketFilter, bookListing, cancelListing, listingFilterDeals, logout, goBack: () => history.back(),
   alertsOn: async () => { const r = await alerts.enableAlerts(); alerts.drawBanner(document.getElementById('alertBanner'));
     toast(r === 'granted' ? 'Alerts are on' : r === 'denied' ? 'Alerts are blocked. Allow notifications for this site in the browser settings.' : 'Sound is on. This browser cannot show phone notifications.', r === 'denied'); if (location.hash === '#/settings') render(); },
   alertsLater: () => alerts.dismissBanner(document.getElementById('alertBanner')) };
@@ -108,6 +109,7 @@ async function dashboardView() {
       ${role === 'driver' ? html`<div class="stat"><b>${d.driver.my_active_jobs}</b><span>My active jobs</span></div><div class="stat navy"><b>${d.driver.completed_jobs}</b><span>Jobs completed</span></div>` : html`<div class="stat"><b>${litres(s.completed_litres)}</b><span>Litres completed</span></div><div class="stat navy"><b>${rwf(s.completed_value_rwf)}</b><span>Value completed</span></div>`}
     </div>
     ${role !== 'admin' ? html`<a class="card card-link row mt12 an-link" href="#/analytics">${icon('chart')} <span><b>My analytics</b><br><span class="small muted">${role === 'driver' ? 'Wages earned, jobs and the customers who hire you most' : 'What you sold and bought, money earned, top partners and recent deals'}</span></span></a>` : ''}
+    <a class="card card-link row inka-link" href="#/community">${icon('cow')} <span><b>Inka corner</b><br><span class="small muted">Share how you feel, photos of your cows, amazina y'inka, ibyivugo and milk words</span></span></a>
     <div class="card mt12"><div class="row between"><h3>Recent deals</h3><a href="#/deals">See all</a></div>
       ${d.recent.length ? d.recent.map(dealRow) : html`<div class="empty">No deals yet. ${canTrade() ? 'Post milk or find a buyer to start.' : ''}</div>`}</div>
     ${!S.user.is_verified && role !== 'admin' ? html`<a class="card card-link notice" href="#/verify"><b>Get the Verified badge.</b> Upload your ID document${S.user.account_kind !== 'personal' ? ' or your legal operation documents' : ''} so buyers and sellers trust you.</a>` : ''}

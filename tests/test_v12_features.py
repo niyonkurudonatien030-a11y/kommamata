@@ -169,7 +169,7 @@ class AccountSettingsTests(BaseCase):
         self.assertEqual(c.me["account_kind"], "cooperative")
         from backend.database import connect
         con = connect(str(self.tmp / "t.db"))
-        self.assertEqual(con.execute("SELECT policy_version FROM users WHERE phone=?", ("+250" + b.phone[1:],)).fetchone()[0], "1.1")
+        self.assertEqual(con.execute("SELECT policy_version FROM users WHERE phone=?", ("+250" + b.phone[1:],)).fetchone()[0], "1.2")
         con.close()
 
     def test_profile_photos_hidden_until_enabled(self):
@@ -375,7 +375,7 @@ class AssistantAndPublicTests(BaseCase):
 
     def test_public_config_and_legal_pages(self):
         c = Api(self.app).get("/api/public/config").get_json()
-        self.assertEqual((c["policy_version"], c["policy_date"]), ("1.1", "2026-12-02"))
+        self.assertEqual((c["policy_version"], c["policy_date"]), ("1.2", "2026-12-04"))
         page = self.app.test_client().get("/legal.html").get_data(as_text=True)
         for anchor in ('id="privacy"', 'id="terms"', 'id="conduct"', 'id="roles"', 'id="enforcement"', 'id="cookies"', 'id="staff"'):
             self.assertIn(anchor, page)

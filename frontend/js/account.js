@@ -21,6 +21,7 @@ export async function settingsView(main) {
       <p class="hint">Kinyarwanda words on buttons and labels were translated for the pilot and are being checked by fluent speakers.</p></div>
     <div class="card"><h3>Theme</h3><div class="btn-row"><button class="btn ${document.documentElement.dataset.theme === 'night' ? 'ghost' : ''}" data-act="setUiTheme" data-v="light">Light</button><button class="btn ${document.documentElement.dataset.theme === 'night' ? '' : 'ghost'}" data-act="setUiTheme" data-v="night">Night</button></div></div>
     <div class="card"><h3>${icon('bell')} Notifications</h3><p class="small">You always see notifications in the app (bell icon).</p>
+      ${u.role !== 'admin' ? html`<label class="check"><input type="checkbox" data-act="toggleDailyTips" ${u.daily_tips ? html`checked` : ''}> <span>Daily "Did you know?" tip: staying safe online and what AmataShield can do (in the app only, one a day)</span></label>` : ''}
       ${cfg.email_enabled ? html`<label class="check"><input type="checkbox" data-act="toggleNotifyEmail" ${u.notify_email ? html`checked` : ''}> <span>Also send them to my email</span></label>
       <p class="small">Email: <b>${u.email || 'none'}</b> ${u.email ? (u.email_verified ? pill(['Confirmed', 'green']) : pill(['Not confirmed', 'gold'])) : ''}</p>
       <button class="btn small ghost" data-act="verifyEmail">${u.email ? (u.email_verified ? 'Change email' : 'Confirm my email') : 'Add an email'}</button>` : html`<p class="small muted">Email notifications are not switched on for this server yet.</p>`}
@@ -67,7 +68,7 @@ export async function helpView(main) {
       <div class="btn-row mt8"><button class="btn ghost" data-act="siteFeedback" data-kind="idea">Suggest an idea</button><button class="btn ghost" data-act="siteFeedback" data-kind="complaint">Complaint or claim</button></div></div>
     ${mine.length ? html`<div class="card"><h3>My messages</h3>${mine.map((f) => html`<div class="list-item"><div class="row between"><b>${f.kind}</b>${pill([f.status.replace('_', ' ').toLowerCase(), f.status === 'CLOSED' ? 'green' : 'gold'])}</div>${f.stars ? stars(f.stars) : ''}<div class="small">${f.message || ''}</div>${f.staff_note ? html`<div class="notice ok small">Reply: ${f.staff_note}</div>` : ''}<div class="small muted">${fmtDate(f.created_at)}</div></div>`)}</div>` : ''}
     ${reports.length ? html`<div class="card"><h3>My reports</h3>${reports.map((r) => html`<div class="list-item row between"><span>${r.id} - ${r.category.replace(/_/g, ' ')}</span>${pill([r.status.toLowerCase(), r.status === 'OPEN' ? 'gold' : 'green'])}</div>`)}</div>` : ''}
-    <div class="card"><h3>Rules and privacy</h3><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.1)</a><a class="list-item" href="/legal.html#report">How to report a problem (scams, threats, hacking)</a><a class="list-item" href="/legal.html#terms">Terms of Use</a><a class="list-item" href="/legal.html#conduct">Code of Conduct for all roles</a><a class="list-item" href="/legal.html#roles">Role agreements</a><a class="list-item" href="/legal.html#enforcement">Warnings, suspension and appeals</a><a class="list-item" href="/legal.html#cookies">Cookies</a></div>`);
+    <div class="card"><h3>Rules and privacy</h3><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.2)</a><a class="list-item" href="/legal.html#report">How to report a problem (scams, threats, hacking)</a><a class="list-item" href="/legal.html#terms">Terms of Use</a><a class="list-item" href="/legal.html#conduct">Code of Conduct for all roles</a><a class="list-item" href="/legal.html#roles">Role agreements</a><a class="list-item" href="/legal.html#enforcement">Warnings, suspension and appeals</a><a class="list-item" href="/legal.html#cookies">Cookies</a></div>`);
   chatBox(document.getElementById('chat'));
 }
 
@@ -129,6 +130,7 @@ export const actions = {
     submitLabel: 'Confirm new number', onSubmit: async (v) => { const r = await api.post('/users/me/phone/confirm', v); toast('Phone number changed'); S.user.phone = r.phone; S.rerender(); } }),
   toggleAlertSound: (el) => { alerts.setSound(el.checked); toast(el.checked ? 'Alert sound on' : 'Alert sound off'); },
   alertsTest: () => alerts.playAlert(true),
+  toggleDailyTips: async (el) => { await api.patch('/users/me/settings', { daily_tips: el.checked }); toast('Saved'); },
   toggleNotifyEmail: async (el) => { await api.patch('/users/me/settings', { notify_email: el.checked }); toast('Saved'); },
   verifyEmail: () => formSheet({ title: 'Confirm your email', intro: 'We send a 6-digit code to this address.', submitLabel: 'Send code',
     fields: [{ name: 'email', label: 'Email', type: 'email', required: true, value: S.user.email || '' }],

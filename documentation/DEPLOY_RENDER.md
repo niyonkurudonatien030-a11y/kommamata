@@ -1,5 +1,10 @@
 # Deploying AmataShield on Render (with GitHub)
 
+## Upgrading to 1.6.0 (Inka corner, hot deals, daily tips)
+Push the new files. Render installs the new dependency **Pillow** by itself (`pip install -r requirements.txt`); the
+database adds the new tables and columns by itself. No new variables. `/api/health` must show `"version": "1.6.0"`.
+On the free plan, community photos are erased at each restart like the other uploads.
+
 ## Upgrading to 1.5.2 (Android app)
 Push the new files as usual. No new variables are required; for the Android app add `ANDROID_PACKAGE_NAME` and
 `ANDROID_SHA256_FINGERPRINTS` later, as `documentation/ANDROID_APK.md` explains. `/api/health` must show `"version": "1.5.2"`.

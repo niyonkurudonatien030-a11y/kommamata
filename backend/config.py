@@ -94,8 +94,8 @@ def load_config(overrides=None) -> dict:
         "TRUST_PROXY": _flag("TRUST_PROXY", "1" if on_render else "0"),
         # DEMO_DATA is the name used by the first deployment; LOAD_SAMPLE_DATA is the same switch
         "LOAD_SAMPLE_DATA": _flag("LOAD_SAMPLE_DATA") or _flag("DEMO_DATA"),
-        "POLICY_VERSION": "1.1",
-        "POLICY_DATE": "2026-12-02",
+        "POLICY_VERSION": "1.2",
+        "POLICY_DATE": "2026-12-04",
     }
     if overrides:
         cfg.update(overrides)
@@ -104,5 +104,6 @@ def load_config(overrides=None) -> dict:
     if "SECRET_KEY" not in cfg:
         cfg["SECRET_KEY"] = _secret_key(Path(cfg["DATA_DIR"]))
     cfg["DOCS_DIR"] = Path(cfg["DATA_DIR"]) / "private"
+    cfg["POSTS_DIR"] = Path(cfg["DATA_DIR"]) / "posts"          # 1.6 community photos (cleaned JPEGs)
     cfg["MAX_CONTENT_LENGTH"] = cfg["MAX_UPLOAD_BYTES"] + 1024 * 64
     return cfg

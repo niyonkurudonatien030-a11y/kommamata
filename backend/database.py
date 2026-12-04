@@ -54,6 +54,8 @@ MIGRATIONS = [
     ("verification_docs", "doc_key", "TEXT"),          # 1.4: document number in standard form (one person, one account)
     ("site_feedback", "contact_name", "TEXT"),         # 1.4: "Contact the team" form for people who cannot log in
     ("site_feedback", "contact_phone", "TEXT"),
+    ("users", "daily_tips", "INTEGER NOT NULL DEFAULT 1"),   # 1.6: daily "Did you know?" tips in the app
+    ("reports", "post_id", "INTEGER"),                       # 1.6: a report about a community post
 ]
 
 

@@ -83,7 +83,7 @@ class LegalPageTests(BaseCase):
                      "Report problems to us first, immediately", "every opening is recorded", "People decide, not machines",
                      "Complaint officer", "Keep the market neutral", "Be safe online", "Ministerial Order of 10/02/2016"):
             self.assertIn(text, page)
-        self.assertEqual(self.user("buyer").get("/api/public/config").get_json()["policy_version"], "1.1")
+        self.assertEqual(self.user("buyer").get("/api/public/config").get_json()["policy_version"], "1.2")
 
 
 class ReportHandlingTests(BaseCase):

@@ -269,3 +269,31 @@ details summary{cursor:pointer}
   .legal .gov td:nth-child(2){color:var(--navy);font-weight:600}
 }
 .legal .tel{font-weight:700}
+/* 1.6: Inka corner (community posts), homepage hot deals, daily tips, join pop-up */
+.post{padding:14px}
+.post-head{gap:8px;align-items:flex-start}
+.post-head a.plain{color:inherit;text-decoration:none}
+.post-title{margin:10px 0 4px}
+.post-body{white-space:pre-line;margin:8px 0;overflow-wrap:anywhere}
+.post-photo{display:block;width:100%;max-height:460px;object-fit:cover;border-radius:12px;margin:10px 0;background:var(--green-soft)}
+.post-actions{gap:8px;flex-wrap:wrap;margin-top:6px}
+.pill.kind-feeling{background:var(--navy-soft);color:var(--navy)}
+.pill.kind-cow_photo,.pill.kind-vocabulary{background:var(--green-soft);color:var(--green-deep)}
+.pill.kind-amazina,.pill.kind-ibyivugo,.pill.kind-saying{background:var(--gold-soft);color:#7a5600}
+.tip-card{border-left:4px solid var(--gold);background:var(--gold-soft)}
+.tip-card .row{gap:8px;margin-bottom:4px;align-items:center}
+.inka-link{border-left:4px solid var(--green-fresh)}
+.deal-grid{display:grid;gap:10px;grid-template-columns:1fr}
+@media (min-width:640px){.deal-grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:980px){.deal-grid{grid-template-columns:repeat(3,1fr)}}
+.deal-card{margin:0}
+.deal-card .big{font-size:1.35rem}
+.deal-card .price{color:var(--green-deep)}
+.home-stats{margin-bottom:14px}
+.section.narrow{max-width:720px;margin:0 auto}
+.btn-row.center{justify-content:center}
+.btn.plain{background:transparent;color:var(--muted,#5b6b78);border:0;box-shadow:none}
+.overlay.join .sheet{text-align:center}
+.overlay.join .sheet img{margin:0 auto 6px;display:block}
+html[data-theme="night"] .tip-card{background:var(--card)}
+html[data-theme="night"] .pill.kind-amazina,html[data-theme="night"] .pill.kind-ibyivugo,html[data-theme="night"] .pill.kind-saying{background:#3a3000;color:var(--gold)}
