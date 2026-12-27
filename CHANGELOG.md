@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.2 - 27 December 2026
+- **Real Android download**: with the file at `frontend/assets/AmataShield.apk`, Android phones get "Download for Android"
+  on `/download.html` (direct link `/AmataShield.apk`). Without the file, or on other phones, the steps show as before.
+
+## 1.7.1 - 27 December 2026
+- Fixed: "Download the app" could do nothing visible after the install question was closed or accepted, or when scripts
+  did not load. The buttons are now links to a new page, **`/download.html`**, which can also be shared.
+
 ## 1.7.0 - 27 December 2026 (ideas from Ingazi's specifications)
 - **Alerts when AmataShield is closed** (Web Push, no paid service): a booking has 3 minutes, so it must reach a phone in
   a pocket. Booking alerts expire with the booking. The push service cannot read the words. New dependency

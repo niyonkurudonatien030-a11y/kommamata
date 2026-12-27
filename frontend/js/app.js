@@ -115,7 +115,7 @@ async function dashboardView() {
     <div class="card mt12"><div class="row between"><h3>Recent deals</h3><a href="#/deals">See all</a></div>
       ${d.recent.length ? d.recent.map(dealRow) : html`<div class="empty">No deals yet. ${canTrade() ? 'Post milk or find a buyer to start.' : ''}</div>`}</div>
     ${!S.user.is_verified && role !== 'admin' ? html`<a class="card card-link notice" href="#/verify"><b>Get the Verified badge.</b> Upload your ID document${S.user.account_kind !== 'personal' ? ' or your legal operation documents' : ''} so buyers and sellers trust you.</a>` : ''}
-    <button class="card card-link row install-card" type="button" data-install>${icon('download')} <span><b>Download the app</b><br><span class="small muted">Put AmataShield on your home screen and get alerts when it is closed</span></span></button>
+    <a class="card card-link row install-card" href="/download.html" data-install>${icon('download')} <span><b>Download the app</b><br><span class="small muted">Put AmataShield on your home screen and get alerts when it is closed</span></span></a>
     <a class="card card-link row" href="#/help">${icon('chat')} <span><b>Questions?</b> Ask the help chat or send feedback to the team.</span></a>
     <p class="muted small center">AmataShield records deals and evidence. It does not hold money or certify milk quality.</p>`);
 }

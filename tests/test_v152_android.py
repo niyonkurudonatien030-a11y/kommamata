@@ -30,9 +30,31 @@ class InstallableAppTests(BaseCase):
 
     def test_download_button_is_on_the_pages(self):
         for p in ("index", "login", "register", "community"):
-            self.assertIn("data-install", (ROOT / "frontend" / f"{p}.html").read_text(encoding="utf-8"), p)
+            self.assertIn('href="/download.html" data-install', (ROOT / "frontend" / f"{p}.html").read_text(encoding="utf-8"), p)
         for js in ("app", "misc"):
             self.assertIn("data-install", (ROOT / "frontend" / "js" / f"{js}.js").read_text(encoding="utf-8"), js)
+
+    def test_download_page_has_the_steps_without_any_script(self):
+        page = self.app.test_client().get("/download.html")
+        self.assertEqual(page.status_code, 200)
+        for text in ("Android phone", "iPhone or iPad", "Add to Home Screen", "manifest.webmanifest"):
+            self.assertIn(text, page.get_data(as_text=True))
+
+    def test_android_file(self):
+        import shutil
+        front = self.tmp / "front"
+        shutil.copytree(ROOT / "frontend", front)
+        f = front / "assets" / "AmataShield.apk"
+        f.unlink(missing_ok=True)
+        c = create_app({"DATA_DIR": self.tmp / "a", "DATABASE_PATH": str(self.tmp / "a.db"), "SECRET_KEY": "x", "FRONTEND_DIR": front}).test_client()
+        self.assertFalse(c.get("/api/public/android").get_json()["apk"])
+        self.assertEqual(c.get("/AmataShield.apk").headers["Location"], "/download.html")
+        f.write_bytes(b"not an app")
+        self.assertFalse(c.get("/api/public/android").get_json()["apk"])
+        f.write_bytes(b"PK\x03\x04" + b"0" * 1000)
+        r = c.get("/AmataShield.apk")
+        self.assertEqual((r.status_code, r.mimetype), (200, "application/vnd.android.package-archive"))
+        self.assertIn("attachment", r.headers["Content-Disposition"])
 
     def test_offline_page_and_service_worker(self):
         c = self.app.test_client()

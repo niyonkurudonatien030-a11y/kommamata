@@ -2,7 +2,7 @@
 import logging
 from pathlib import Path
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, g, jsonify, redirect, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from .common import ApiError
@@ -11,7 +11,7 @@ from .database import close_db, get_db, init_db
 from .security import check_csrf, load_user
 from .services import mailer, push
 
-VERSION = "1.7.0"
+VERSION = "1.7.2"
 
 
 def mailer_ready(c):
@@ -283,6 +283,29 @@ def create_app(overrides=None):
         resp = jsonify(data)
         resp.headers["Cache-Control"] = "no-cache"
         return resp
+
+    # 1.7.2: the real Android app. Put the file at frontend/assets/AmataShield.apk; without it the buttons show the steps.
+    apk = frontend / "assets" / "AmataShield.apk"
+
+    def apk_ready():
+        try:
+            with open(apk, "rb") as fh:
+                return fh.read(4) == b"PK\x03\x04"          # a real APK, not an empty or broken file
+        except OSError:
+            return False
+
+    @app.get("/AmataShield.apk")
+    def download_apk():
+        if not apk_ready():
+            return redirect("/download.html")
+        resp = send_from_directory(apk.parent, apk.name, mimetype="application/vnd.android.package-archive", as_attachment=True)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/api/public/android")
+    def android_apk():
+        ok = apk_ready()
+        return jsonify({"apk": ok, "size_mb": round(apk.stat().st_size / 1e6, 1) if ok else None})
 
     @app.get("/<name>.html")
     def page(name):

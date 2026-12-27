@@ -1,6 +1,6 @@
 # Test status (AmataShield 1.7.0, 27 December 2026)
 
-Version 1.7.0: **181 passed, 0 failed** (`python -m pytest`), with 16 new tests in `tests/test_v17_from_ingazi.py`: devices,
+Version 1.7.0: **183 passed, 0 failed** (`python -m pytest`), with 16 new tests in `tests/test_v17_from_ingazi.py`: devices,
 copied login after logout, protection and its 24-hour lock, phone alerts (sealed for one phone, expiry, refused addresses),
 handover code (hidden from others, guessing stopped), milk alerts, saved, For you, comments, blocking, two signatures,
 independent appeals, data download. A 1.6.0 database with deals was upgraded and opened. Headless Chrome (390 px): these

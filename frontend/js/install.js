@@ -1,37 +1,54 @@
-// "Download the app" (1.7): any element with data-install. Where the browser allows it, one press installs AmataShield.
-// Everywhere else a sheet shows the steps for this phone. Inside the installed app the buttons disappear.
-import { html, infoSheet, raw } from './ui.js';
+// "Download the app" (1.7.1). Every button is a normal link to /download.html, so it works even if no script runs.
+// Where the browser offers its install question, one press opens it instead, and every ending gives an answer:
+// accepted -> a message; closed, refused or failed -> the page with the steps. The buttons disappear in the installed app.
+import { toast } from './ui.js';
 
-let installer = null;
+let installer = null, apk = false;
+const PAGE = '/download.html';
+const onPage = location.pathname === PAGE;
 const root = document.documentElement;
+const ready = (on) => document.querySelectorAll('[data-ready]').forEach((el) => el.classList.toggle('hidden', !on));
 const hideAll = () => root.classList.add('as-app');
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) hideAll();
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; });
-window.addEventListener('appinstalled', () => { installer = null; hideAll(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; ready(!apk); });
+window.addEventListener('appinstalled', () => { installer = null; hideAll(); toast('AmataShield is on your home screen'); });
 
-const STEPS = [
-  ['android', 'Android phone', ['Open this page in Chrome.', 'Press the three dots at the top right.', 'Press "Add to Home screen" or "Install app".', 'Press "Install".']],
-  ['ios', 'iPhone or iPad', ['Open this page in Safari.', 'Press the Share button.', 'Press "Add to Home Screen".', 'Press "Add".']],
-  ['inside', 'You opened a link inside WhatsApp, Facebook or Instagram', ['Press the three dots at the top.', 'Press "Open in browser" or "Open in Chrome".', 'Then follow the steps for your phone.']],
-  ['computer', 'Computer', ['Open this page in Chrome or Edge.', 'Press the install picture at the right side of the address.', 'Press "Install".']],
-];
 export function device(ua = navigator.userAgent) {
   if (/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(ua)) return 'inside';
   if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
   return /Android/.test(ua) ? 'android' : 'computer';
 }
+if (onPage) document.querySelectorAll('[data-device]').forEach((d) => { d.open = d.dataset.device === device(); });
+
+// 1.7.2: on Android the buttons download the real app file when the server has it.
+if (device() === 'android') {
+  fetch('/api/public/android').then((r) => r.json()).then((d) => {
+    if (!d.apk) return;
+    apk = true;
+    document.querySelectorAll('[data-apk]').forEach((el) => el.classList.remove('hidden'));
+    document.querySelectorAll('[data-apk-size]').forEach((el) => { el.textContent = d.size_mb + ' MB'; });
+    ready(false);
+  }).catch(() => { /* the steps are still there */ });
+}
+
+const showSteps = () => { if (onPage) { toast('Follow the steps for your phone'); document.querySelector('[data-steps]').scrollIntoView(); } else location.href = PAGE; };
 
 document.addEventListener('click', async (e) => {
   if (!e.target.closest('[data-install]')) return;
-  e.preventDefault();
-  if (installer) {
-    const ask = installer;
-    installer = null;                    // a browser lets each question be asked only once
-    await ask.prompt();
+  if (apk) {                             // download page first: it says what Android will ask
+    if (onPage) { e.preventDefault(); location.href = '/AmataShield.apk'; }
     return;
   }
-  const mine = device();
-  infoSheet('Download the app', html`<p>AmataShield goes on your home screen, opens on the full screen and can send alerts. It is small and updates by itself.</p>
-    ${STEPS.map(([k, name, steps]) => html`<details class="install-steps" ${k === mine ? raw('open') : ''}><summary>${name}</summary><ol>${steps.map((s) => html`<li>${s}</li>`)}</ol></details>`)}
-    <p class="hint">Already downloaded? Open AmataShield from your home screen.</p>`);
+  if (!installer) return;                // no question to ask: the link opens the page
+  e.preventDefault();
+  const ask = installer;
+  installer = null;                      // a browser lets each question be asked only once; the next press opens the steps
+  ready(false);
+  toast('If no install question opens, press again for the steps');
+  try {
+    await ask.prompt();
+    const { outcome } = await ask.userChoice;
+    if (outcome === 'accepted') toast('Installing. Look for AmataShield on your home screen in about a minute.');
+    else showSteps();
+  } catch { showSteps(); }
 });

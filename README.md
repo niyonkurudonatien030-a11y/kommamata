@@ -91,7 +91,7 @@ See `documentation/DEPLOY_RENDER.md`. In short: push this folder to GitHub, then
 
 ## Run the tests
 ```bash
-python -m unittest discover -s tests -t .      # 181 tests
+python -m unittest discover -s tests -t .      # 183 tests
 node tests/frontend_unit.mjs
 ```
 
@@ -106,7 +106,7 @@ frontend/  index.html login.html register.html reset.html staff.html legal.html 
            css/style.css (light + night)   js/ (app, deal, misc, account, staffui, i18n, prefs, chat, ...)   assets/
 database/  schema.sql (v1.3 tables + automatic upgrade of older databases)   sample_data.sql
 scripts/   init_db.py make_sample_data.py seed_demo.py make_api_docs.py retention.py
-tests/     unittest suites (181 tests) + frontend_unit.mjs
+tests/     unittest suites (183 tests) + frontend_unit.mjs
 documentation/  API.md DEPLOY_RENDER.md STAFF_GUIDE.md TEST_STATUS.md translations_rw.csv
 render.yaml  Procfile  wsgi.py  .python-version  requirements.txt  requirements-dev.txt  .env.example  CHANGELOG.md
 scripts/backup.py (database + evidence backup)  scripts/create_admin.py (staff account on a server)
