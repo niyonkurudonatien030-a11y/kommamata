@@ -4,7 +4,10 @@
 
 > **What it is not.** AmataShield does not hold or send money, is not escrow or a bank, and never certifies milk as safe. It is a shared, time-stamped record. AI only *suggests*; people confirm.
 
-Version **1.6.0** (4 December 2026): the public **Inka corner** (cow photos, amazina y'inka, ibyivugo, sayings and milk
+Version **1.7.0** (27 December 2026): alerts on a closed phone, a **handover code**, **Protect my account**, milk alerts,
+comments, blocking, facts on profiles, two signatures for bans and data download (see `CHANGELOG.md`).
+
+Version 1.6.0 (4 December 2026): the public **Inka corner** (cow photos, amazina y'inka, ibyivugo, sayings and milk
 words; visitors are invited to join after every two posts), **hot deals on the homepage** (no names or phones) and
 **daily "Did you know?" tips** about online safety and the app.
 
@@ -88,7 +91,7 @@ See `documentation/DEPLOY_RENDER.md`. In short: push this folder to GitHub, then
 
 ## Run the tests
 ```bash
-python -m unittest discover -s tests -t .      # 104 tests
+python -m unittest discover -s tests -t .      # 181 tests
 node tests/frontend_unit.mjs
 ```
 
@@ -103,7 +106,7 @@ frontend/  index.html login.html register.html reset.html staff.html legal.html 
            css/style.css (light + night)   js/ (app, deal, misc, account, staffui, i18n, prefs, chat, ...)   assets/
 database/  schema.sql (v1.3 tables + automatic upgrade of older databases)   sample_data.sql
 scripts/   init_db.py make_sample_data.py seed_demo.py make_api_docs.py retention.py
-tests/     unittest suites (104 tests) + frontend_unit.mjs
+tests/     unittest suites (181 tests) + frontend_unit.mjs
 documentation/  API.md DEPLOY_RENDER.md STAFF_GUIDE.md TEST_STATUS.md translations_rw.csv
 render.yaml  Procfile  wsgi.py  .python-version  requirements.txt  requirements-dev.txt  .env.example  CHANGELOG.md
 scripts/backup.py (database + evidence backup)  scripts/create_admin.py (staff account on a server)

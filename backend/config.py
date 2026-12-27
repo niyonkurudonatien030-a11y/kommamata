@@ -32,6 +32,7 @@ def _flag(name, default="0"):
 def load_config(overrides=None) -> dict:
     data_dir = Path(os.getenv("DATA_DIR", ROOT / "data"))
     on_render = bool(os.getenv("RENDER"))   # Render sets RENDER=true on its servers
+    https_site = os.getenv("PUBLIC_URL", "").strip().lower().startswith("https://")   # your own server with HTTPS
     cfg = {
         "DATA_DIR": data_dir,
         "DATABASE_PATH": str(data_dir / "amatashield.db"),
@@ -44,7 +45,7 @@ def load_config(overrides=None) -> dict:
         "MAX_UPLOAD_BYTES": int(os.getenv("MAX_UPLOAD_MB", "8")) * 1024 * 1024,
         "BOOKING_HOLD_SECONDS": int(os.getenv("BOOKING_HOLD_SECONDS", "180")),   # 1.5: 3 minutes (users found 60 s too short)
         "ON_RENDER": on_render,
-        "SESSION_COOKIE_SECURE": _flag("SESSION_COOKIE_SECURE", "1" if on_render else "0"),   # HTTPS-only cookies on Render
+        "SESSION_COOKIE_SECURE": _flag("SESSION_COOKIE_SECURE", "1" if on_render or https_site else "0"),   # HTTPS-only cookies
         "STORAGE_PERSISTENT": _flag("STORAGE_PERSISTENT"),   # 1 only when DATA_DIR is on a persistent disk
         # Settings from the first Render deployment (kept so the existing service needs no changes):
         "ADMIN_PHONE": os.getenv("ADMIN_PHONE", "").strip(),
@@ -94,8 +95,8 @@ def load_config(overrides=None) -> dict:
         "TRUST_PROXY": _flag("TRUST_PROXY", "1" if on_render else "0"),
         # DEMO_DATA is the name used by the first deployment; LOAD_SAMPLE_DATA is the same switch
         "LOAD_SAMPLE_DATA": _flag("LOAD_SAMPLE_DATA") or _flag("DEMO_DATA"),
-        "POLICY_VERSION": "1.2",
-        "POLICY_DATE": "2026-12-04",
+        "POLICY_VERSION": "1.3",
+        "POLICY_DATE": "2026-12-27",
     }
     if overrides:
         cfg.update(overrides)

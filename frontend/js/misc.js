@@ -68,7 +68,8 @@ export async function profileView(main) {
       <a class="list-item" href="#/user/${u.id}">My public profile and ratings</a><a class="list-item" href="#/analytics">My analytics</a><a class="list-item" href="#/following">People I follow</a><a class="list-item" href="#/subscription">Pilot subscription (optional)</a></div>`}
     <div class="card"><h3>${icon('spark')} AI assistant language</h3><select data-act="setLang">${[['en', 'English'], ['rw', 'Kinyarwanda'], ['fr', 'Francais']].map(([v, l]) => html`<option value="${v}" ${v === lang ? 'selected' : ''}>${l}</option>`)}</select>
       <p class="hint">Language used by the AI photo reader and deal summary. Kinyarwanda output from AI is machine-generated and should be checked by a fluent speaker.</p></div>
-    <div class="card"><a class="list-item" href="#/settings">${icon('lock', 'sm')} Settings: language, theme, password, notifications, delete account</a><a class="list-item" href="#/help">${icon('chat', 'sm')} Help, feedback and rules</a><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.2)</a></div>
+    <div class="card"><a class="list-item" href="#/settings">${icon('lock', 'sm')} Settings: language, theme, password, notifications, delete account</a><a class="list-item" href="#/help">${icon('chat', 'sm')} Help, feedback and rules</a><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.3)</a></div>
+    <button class="btn ghost block install-btn" type="button" data-install>${icon('download', 'sm')} Download the app</button>
     <button class="btn danger block" data-act="logout">${icon('logout', 'sm')} Log out</button>`);
 }
 
@@ -119,7 +120,7 @@ export const actions = {
     ...(S.user.role === 'driver' ? [{ name: 'vehicle_type', label: 'Vehicle', type: 'select', options: ['bicycle', 'motorcycle', 'car', 'truck'], value: S.user.vehicle_type || 'motorcycle' }] : [])],
     onSubmit: async (v) => { S.user = (await api.patch('/users/me', v)).user; toast('Saved'); refresh(); } }),
   changePassword: () => formSheet({ title: 'Change password', fields: [{ name: 'current_password', label: 'Current password', type: 'password', required: true, autocomplete: 'current-password' }, { name: 'new_password', label: S.user.role === 'admin' ? 'New password (12+ characters: small and capital letters, numbers, special characters)' : 'New password (8+ characters, letter and number)', type: 'password', required: true, autocomplete: 'new-password' }],
-    onSubmit: async (v) => { await api.post('/users/me/password', v); toast('Password changed'); S.user = (await api.get('/auth/me')).user; if (S.user.role === 'admin') go('#/staff'); } }),
+    onSubmit: async (v) => { await api.post('/users/me/password', v); toast('Password changed. Other devices were signed out.'); S.user = (await api.get('/auth/me')).user; if (S.user.role === 'admin') go('#/staff'); } }),
   addMethod: () => formSheet({ title: 'Add payment option', fields: [{ name: 'method_type', label: 'Type', type: 'select', options: [{ value: 'momo_code', label: 'MoMo Pay code' }, { value: 'momo_phone', label: 'MoMo wallet (phone number)' }, { value: 'bank', label: 'Bank account' }] },
     { name: 'label', label: 'Name (e.g. My MoMo Pay)', type: 'text', required: true }, { name: 'account_value', label: 'Code / number / account', type: 'text', required: true }],
     onSubmit: async (v) => { await api.post('/users/me/payment-methods', v); S.user = (await api.get('/auth/me')).user; toast('Saved'); refresh(); } }),

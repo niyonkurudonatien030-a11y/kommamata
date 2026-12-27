@@ -19,7 +19,7 @@ FIELDS = [
     ("complaint_officer_name", "Complaint officer: name", "complaints", 120, ""),
     ("complaint_officer_phone", "Complaint officer: phone", "complaints", 40, ""),
     ("complaint_officer_email", "Complaint officer: email", "complaints", 120, ""),
-    ("hosting_region", "Where Render keeps the servers", "providers", 120, "e.g. Frankfurt, Germany (European Union)"),
+    ("hosting_region", "Where the servers are", "providers", 120, "e.g. Frankfurt, Germany (European Union)"),
     ("email_provider", "Email provider and its country", "providers", 120, "e.g. Brevo (France, European Union)"),
     ("ncsa_certificate", "NCSA data controller certificate number", "registrations", 80, "Leave empty until registered"),
     ("transfer_authorisation", "NCSA authorisation to store/transfer data abroad", "registrations", 120, "Leave empty until granted"),

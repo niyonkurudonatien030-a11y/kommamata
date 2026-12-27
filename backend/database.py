@@ -56,6 +56,11 @@ MIGRATIONS = [
     ("site_feedback", "contact_phone", "TEXT"),
     ("users", "daily_tips", "INTEGER NOT NULL DEFAULT 1"),   # 1.6: daily "Did you know?" tips in the app
     ("reports", "post_id", "INTEGER"),                       # 1.6: a report about a community post
+    ("users", "old_logins_off", "INTEGER NOT NULL DEFAULT 0"),   # 1.7: 1 = logins made before 1.7 no longer work
+    ("users", "protected_until", "TEXT"),                    # 1.7: "Protect my account" locks sensitive changes until then
+    ("transactions", "handover_code", "TEXT"),               # 1.7: four numbers the buyer gives when the milk is in hand
+    ("transactions", "handover_confirmed_at", "TEXT"),
+    ("transactions", "handover_note", "TEXT"),               # why the milk was handed over without the code
 ]
 
 

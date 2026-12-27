@@ -1,6 +1,11 @@
 """Delivery workflow steps: quality checks, arrival, buyer decision."""
+import secrets
+
+from flask import current_app
+
 from .. import audit
 from ..common import ApiError, iso, new_public_id
+from ..security import throttle_check, throttle_fail
 from . import disputes as D
 from . import payments as P
 from . import quality as Q
@@ -52,7 +57,9 @@ def record_quality(db, tx, rel, user, stage, evidence_pid, reading_sg, temperatu
 
 
 def _release(db, tx, job):
-    T.touch(db, tx["id"], status="IN_TRANSIT", pickup_at=iso())
+    # 1.7: the buyer gets four numbers and gives them only when the milk is in hand (not needed when the buyer carries it)
+    code = None if tx["carrier_id"] == tx["buyer_id"] else f"{secrets.randbelow(10000):04d}"
+    T.touch(db, tx["id"], status="IN_TRANSIT", pickup_at=iso(), handover_code=code)
     tx = T.get_tx_by_id(db, tx["id"])
     est = R.ensure_dropoff_estimate(db, tx)
     if est is not None and tx["max_transit_minutes"] and est["personal_seconds"] / 60 > tx["max_transit_minutes"]:
@@ -64,7 +71,8 @@ def _release(db, tx, job):
     if job:
         db.execute("UPDATE delivery_jobs SET stage='IN_TRANSIT' WHERE id=?", (job["id"],))
     audit.log(db, "DELIVERY_RELEASED", None, tx["id"], {"basis": "pickup check inside agreed range or waived by buyer"})
-    notify(db, tx["buyer_id"], f"Milk for deal {tx['public_id']} is on its way.", f"#/transaction/{tx['public_id']}")
+    notify(db, tx["buyer_id"], f"Milk for deal {tx['public_id']} is on its way." + (" Open the deal to see your handover code. "
+           "Give it only when the milk is in your hands." if code else ""), f"#/transaction/{tx['public_id']}")
 
 
 def waive(db, tx, rel, user, note):
@@ -78,11 +86,25 @@ def waive(db, tx, rel, user, note):
     _release(db, tx, T.get_job(db, tx["id"]))
 
 
-def mark_arrived(db, tx, rel, user):
+def mark_arrived(db, tx, rel, user, code=None, no_code_reason=None):
     if tx["status"] != "IN_TRANSIT" or not rel["carrier"]:
         raise ApiError("Only the carrier can mark arrival while the milk is in transit", 409)
-    ts = iso()
-    T.touch(db, tx["id"], status="DELIVERED", arrived_at=ts)
+    ts, by_code = iso(), False
+    if tx["handover_code"]:
+        if code:
+            key = ("handover", tx["id"])
+            throttle_check(current_app.config, key)
+            if not secrets.compare_digest(str(code).strip().encode(), tx["handover_code"].encode()):
+                throttle_fail(key)
+                raise ApiError("Wrong code. Ask the buyer for the four numbers shown on this deal.", 422, "HANDOVER_CODE")
+            by_code = True
+        elif not no_code_reason or len(no_code_reason) < 5:
+            raise ApiError("Enter the buyer's four numbers, or write why you do not have them", 422, "HANDOVER_CODE")
+    T.touch(db, tx["id"], status="DELIVERED", arrived_at=ts, handover_confirmed_at=ts if by_code else None,
+            handover_note=no_code_reason if tx["handover_code"] and not by_code else None)
+    if tx["handover_code"]:
+        audit.log(db, "HANDOVER_BY_CODE" if by_code else "HANDOVER_WITHOUT_CODE", user["id"], tx["id"], {} if by_code else {"reason": no_code_reason})
+    without = f" It was handed over WITHOUT your code. Reason given: {no_code_reason}." if tx["handover_code"] and not by_code else ""
     tx = T.get_tx_by_id(db, tx["id"])
     actual = None
     if tx["pickup_at"]:
@@ -98,7 +120,7 @@ def mark_arrived(db, tx, rel, user):
     if job:
         db.execute("UPDATE delivery_jobs SET stage='ARRIVED' WHERE id=?", (job["id"],))
     audit.log(db, "DELIVERY_ARRIVED", user["id"], tx["id"], {})
-    notify(db, tx["buyer_id"], f"Milk arrived for deal {tx['public_id']}. Please check it and decide.", f"#/transaction/{tx['public_id']}")
+    notify(db, tx["buyer_id"], f"Milk arrived for deal {tx['public_id']}.{without} Please check it and decide.", f"#/transaction/{tx['public_id']}")
 
 
 def decide(db, tx, rel, user, decision, accepted_litres, reason, category):

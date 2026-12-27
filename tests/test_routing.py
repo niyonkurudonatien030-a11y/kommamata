@@ -160,7 +160,7 @@ class PaceLearningAndDeadlineTests(RoutingBase):
             driver.post(f"/api/transactions/{tx}/eta", {"leg": "TO_DROPOFF", "latitude": PICK[0], "longitude": PICK[1]})
         self.pickup(driver, tx)
         self.advance(actual_minutes)
-        self.assertEqual(driver.post(f"/api/transactions/{tx}/arrived").status_code, 200)
+        self.assertEqual(driver.post(f"/api/transactions/{tx}/arrived", {"no_code_reason": "Buyer has no phone today"}).status_code, 200)
         return tx
 
     def test_personal_pace_is_learned_after_three_trips(self):

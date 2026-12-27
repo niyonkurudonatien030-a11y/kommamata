@@ -80,8 +80,11 @@ def open_jobs(db, user, district=None, min_wage=None, sort="newest"):
         q += " AND j.wage_rwf>=?"
         args.append(min_wage)
     q += {"wage": " ORDER BY j.wage_rwf DESC", "date": " ORDER BY t.delivery_at ASC"}.get(sort, " ORDER BY j.id DESC")
-    out = []
+    from .blocks import hidden_ids
+    out, hidden = [], hidden_ids(db, user["id"])
     for j in db.execute(q + " LIMIT 100", args):
+        if j["posted_by"] in hidden:
+            continue
         mine = db.execute("SELECT status, proposed_wage_rwf FROM driver_applications WHERE job_id=? AND driver_id=?",
                           (j["id"], user["id"])).fetchone()
         out.append({"id": j["public_id"], "litres": j["litres"], "pickup": j["location_name"], "district": j["district"],
@@ -107,7 +110,8 @@ def my_jobs(db, user):
 def apply(db, job_pid, user, wage, message):
     job = _get_job(db, job_pid)
     tx = db.execute("SELECT * FROM transactions WHERE id=?", (job["transaction_id"],)).fetchone()
-    if job["status"] != "OPEN" or tx["status"] != "AGREED":
+    from .blocks import between
+    if job["status"] != "OPEN" or tx["status"] != "AGREED" or between(db, job["posted_by"], user["id"]):
         raise ApiError("This job is no longer open", 409)
     if db.execute("SELECT 1 FROM driver_applications WHERE job_id=? AND driver_id=?", (job["id"], user["id"])).fetchone():
         raise ApiError("You already applied for this job", 409)

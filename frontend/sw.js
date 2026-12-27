@@ -27,6 +27,15 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// 1.7: an alert that arrives while AmataShield is closed. The tag is the notification's number, the same one the open
+// page uses, so a phone never shows the same alert twice.
+self.addEventListener('push', (event) => {
+  let d = { id: 'new', body: 'Something new happened in AmataShield.', url: '/app.html#/notifications' };
+  try { d = { ...d, ...event.data.json() }; } catch { /* an empty push: the default words */ }
+  event.waitUntil(self.registration.showNotification('AmataShield', { body: d.body, icon: '/assets/icon_192.png', badge: '/assets/icon_192.png',
+    tag: 'as-' + d.id, renotify: true, vibrate: [400, 150, 400], data: { url: d.url } }));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/app.html#/notifications';

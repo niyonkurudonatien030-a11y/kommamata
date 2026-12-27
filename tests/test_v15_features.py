@@ -22,7 +22,7 @@ class V15Base(BaseCase):
         ev = self.photo(farmer, tx)
         r = farmer.post(f"/api/transactions/{tx}/quality", {"stage": "PICKUP", "evidence_id": ev, "reading_sg": 1.030})
         self.assertEqual(r.status_code, 201, r.get_json())
-        self.assertEqual(farmer.post(f"/api/transactions/{tx}/arrived").status_code, 200)
+        self.assertEqual(farmer.post(f"/api/transactions/{tx}/arrived", {"no_code_reason": "Buyer has no phone today"}).status_code, 200)
         ev = self.photo(buyer, tx)
         self.assertEqual(buyer.post(f"/api/transactions/{tx}/quality", {"stage": "ARRIVAL", "evidence_id": ev, "reading_sg": 1.030}).status_code, 201)
         got = accept if accept is not None else litres

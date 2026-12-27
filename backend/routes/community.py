@@ -6,6 +6,7 @@ from .. import audit
 from ..common import ApiError, field, iso, json_body, new_public_id, normalise_phone
 from ..database import get_db
 from ..security import login_required, throttle_check, throttle_fail, verify_password
+from ..services import blocks, reliability
 from ..services import transactions as T
 from ..services.notifier import notify, notify_staff
 
@@ -31,6 +32,11 @@ def profile(pid):
     db = get_db()
     u = _public_user(db, pid)
     me = g.user["id"]
+    i_block = db.execute("SELECT 1 FROM blocks WHERE user_id=? AND blocked_id=?", (me, u["id"])).fetchone() is not None
+    if not i_block and blocks.between(db, me, u["id"]):
+        raise ApiError("User not found", 404)
+    if i_block:                                  # the person can see whom they blocked, to be able to unblock
+        return jsonify({"id": u["public_id"], "full_name": u["full_name"], "role": u["role"], "i_block": True})
     comments = [{"stars": r["stars"], "comment": r["comment"], "from_role": r["role"], "created_at": r["created_at"]}
                 for r in db.execute("SELECT f.stars, f.comment, f.created_at, a.role FROM deal_feedback f JOIN users a "
                                     "ON a.id=f.from_user_id WHERE f.to_user_id=? AND f.comment IS NOT NULL "
@@ -47,7 +53,7 @@ def profile(pid):
         "completed_deals": db.execute("SELECT COUNT(*) FROM transactions WHERE status='COMPLETED' AND (seller_id=? OR buyer_id=?)",
                                       (u["id"], u["id"])).fetchone()[0],
         "i_follow": bool(db.execute("SELECT 1 FROM follows WHERE follower_id=? AND followee_id=?", (me, u["id"])).fetchone()),
-        "is_me": u["id"] == me})
+        "is_me": u["id"] == me, "i_block": False, "reliability": reliability.of(db, u["id"])})
 
 
 @bp.post("/users/<pid>/follow")
@@ -57,6 +63,8 @@ def follow(pid):
     u = _public_user(db, pid)
     if u["id"] == g.user["id"]:
         raise ApiError("You cannot follow yourself", 409)
+    if blocks.between(db, g.user["id"], u["id"]):
+        raise ApiError("User not found", 404)
     db.execute("INSERT OR IGNORE INTO follows (follower_id, followee_id, created_at) VALUES (?,?,?)", (g.user["id"], u["id"], iso()))
     return jsonify({"ok": True, "following": True})
 
@@ -86,9 +94,12 @@ def notify_followers(db, owner, listing):
     kind = "milk for sale" if listing["listing_type"] == "SELL" else "a buy request"
     where = f" in {listing['district']}" if listing["district"] else ""
     msg = (f"{owner['full_name']} posted {kind}: {listing['litres_total']:g} L at {listing['price_per_litre']} RWF/L{where}.")
+    told = []
     for r in db.execute("SELECT follower_id FROM follows f JOIN users u ON u.id=f.follower_id "
                         "WHERE f.followee_id=? AND u.account_status='active'", (owner["id"],)).fetchall():
         notify(db, r["follower_id"], msg, f"#/listing/{listing['public_id']}")
+        told.append(r["follower_id"])
+    return told
 
 
 # ---------------- feedback after a deal ----------------

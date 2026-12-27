@@ -26,6 +26,7 @@ export function postCard(p, { publicView = false, staff = false } = {}) {
     ${p.body ? html`<p class="post-body">${p.body}</p>` : ''}
     <div class="row post-actions">
       <button class="btn small ${p.liked ? 'gold' : 'ghost'}" data-act="${publicView ? 'joinPrompt' : 'likePost'}" data-id="${p.id}" aria-label="Like">${icon('heart', 'sm')} <span data-likes>${p.likes}</span></button>
+      ${publicView ? html`<button class="btn small ghost" data-act="joinPrompt">${icon('chat', 'sm')} ${p.comments} <span>comments</span></button>` : html`<a class="btn small ghost" href="#/community/${p.id}">${icon('chat', 'sm')} ${p.comments} <span>comments</span></a>`}
       ${publicView ? html`<button class="btn small ghost" data-act="joinPrompt">${icon('chat', 'sm')} Share yours</button>` : ''}
       ${!publicView && p.mine ? html`<button class="btn small ghost" data-act="deletePost" data-id="${p.id}">${icon('trash', 'sm')} Delete</button>` : ''}
       ${!publicView && !p.mine && !staff ? html`<button class="btn small ghost" data-act="reportPost" data-id="${p.id}">${icon('flag', 'sm')} Report</button>` : ''}

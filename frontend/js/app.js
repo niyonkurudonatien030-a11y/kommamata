@@ -10,6 +10,7 @@ import { initPrefs, getLang, setTheme } from './prefs.js';
 import * as alerts from './alerts.js';
 import * as analytics from './analytics.js';
 import * as community from './community.js';
+import * as safety from './safety.js';
 
 initPrefs();
 
@@ -39,6 +40,7 @@ const routes = [
   [/^#\/staff$/, () => staff.consoleView(main)], [/^#\/staff\/users(?:\?(.*))?$/, (q) => staff.usersView(main, q)], [/^#\/staff\/user\/(U-[0-9A-Z_]+)$/, (id) => staff.userDetailView(main, id)],
   [/^#\/staff\/docs$/, () => staff.docsView(main)], [/^#\/staff\/resets$/, () => staff.resetsView(main)], [/^#\/staff\/reports$/, () => staff.reportsView(main)],
   [/^#\/staff\/appeals$/, () => staff.appealsView(main)], [/^#\/staff\/feedback$/, () => staff.feedbackView(main)], [/^#\/staff\/subs$/, () => staff.subsView(main)],
+  [/^#\/security$/, () => safety.securityView(main)], [/^#\/blocked$/, () => safety.blockedView(main)], [/^#\/milk-alerts$/, () => safety.milkAlertsView(main)], [/^#\/staff\/bans$/, () => staff.bansView(main)],
   [/^#\/analytics$/, () => analytics.analyticsView(main)], [/^#\/community(?:\/(P-[0-9A-Z]+))?$/, (pid) => community.communityView(main, pid)],
   [/^#\/staff\/members$/, () => staff.membersView(main)], [/^#\/staff\/kb$/, () => staff.kbView(main)], [/^#\/staff\/email$/, () => staff.emailView(main)], [/^#\/staff\/site$/, () => staff.siteView(main)],
 ];
@@ -62,7 +64,7 @@ async function render() {
 S.rerender = render;
 
 // ---------- global click handling (one listener for every data-act button) ----------
-const ACTIONS = { reload: () => render(), ...deal.actions, ...misc.actions, ...acct.actions, ...staff.actions, ...analytics.actions, ...community.actions, marketTab, marketFilter, bookListing, cancelListing, listingFilterDeals, logout, goBack: () => history.back(),
+const ACTIONS = { reload: () => render(), ...deal.actions, ...misc.actions, ...acct.actions, ...staff.actions, ...analytics.actions, ...community.actions, ...safety.actions, marketTab, marketFilter, bookListing, cancelListing, listingFilterDeals, logout, goBack: () => history.back(),
   alertsOn: async () => { const r = await alerts.enableAlerts(); alerts.drawBanner(document.getElementById('alertBanner'));
     toast(r === 'granted' ? 'Alerts are on' : r === 'denied' ? 'Alerts are blocked. Allow notifications for this site in the browser settings.' : 'Sound is on. This browser cannot show phone notifications.', r === 'denied'); if (location.hash === '#/settings') render(); },
   alertsLater: () => alerts.dismissBanner(document.getElementById('alertBanner')) };
@@ -77,7 +79,7 @@ document.addEventListener('click', async (e) => {
   try { await ACTIONS[el.dataset.act](el); } catch (err) { toast(err.message, true); }
 });
 
-async function logout() { const staffUser = S.user.role === 'admin'; await api.post('/auth/logout'); location.href = staffUser ? '/staff.html' : '/login.html'; }
+async function logout() { const staffUser = S.user.role === 'admin'; await alerts.phoneOff(); await api.post('/auth/logout'); location.href = staffUser ? '/staff.html' : '/login.html'; }
 
 // ---------- dashboard ----------
 const SETUP = {
@@ -113,6 +115,7 @@ async function dashboardView() {
     <div class="card mt12"><div class="row between"><h3>Recent deals</h3><a href="#/deals">See all</a></div>
       ${d.recent.length ? d.recent.map(dealRow) : html`<div class="empty">No deals yet. ${canTrade() ? 'Post milk or find a buyer to start.' : ''}</div>`}</div>
     ${!S.user.is_verified && role !== 'admin' ? html`<a class="card card-link notice" href="#/verify"><b>Get the Verified badge.</b> Upload your ID document${S.user.account_kind !== 'personal' ? ' or your legal operation documents' : ''} so buyers and sellers trust you.</a>` : ''}
+    <button class="card card-link row install-card" type="button" data-install>${icon('download')} <span><b>Download the app</b><br><span class="small muted">Put AmataShield on your home screen and get alerts when it is closed</span></span></button>
     <a class="card card-link row" href="#/help">${icon('chat')} <span><b>Questions?</b> Ask the help chat or send feedback to the team.</span></a>
     <p class="muted small center">AmataShield records deals and evidence. It does not hold money or certify milk quality.</p>`);
 }
@@ -140,13 +143,16 @@ async function marketView() {
   if (S.user.role === 'driver') return go('#/jobs');
   if (!market.type) market.type = defaultType();
   const qs = new URLSearchParams({ type: market.type, ...market.filters });
-  const [items, mine] = await Promise.all([api.get('/listings?' + qs), api.get('/listings?mine=1')]);
   const f = market.filters;
   const active = Object.keys(f).length;
-  setHtml(main, html`<div class="row between"><h1>Market</h1><a class="btn small gold" href="#/listing/new">${icon('plus', 'sm')} ${market.type === 'SELL' && isSeller() || market.type === 'BUY' && !isBuyer() ? 'Sell milk' : 'Request milk'}</a></div>
+  const [items, mine, forYou] = await Promise.all([api.get('/listings?' + qs), api.get('/listings?mine=1'), active ? [] : api.get('/listings/for-you')]);
+  const fit = forYou.filter((l) => l.listing_type === market.type);
+  setHtml(main, html`<div class="row between market-head"><h1>Market</h1><a class="btn small gold" href="#/listing/new">${icon('plus', 'sm')} ${market.type === 'SELL' && isSeller() || market.type === 'BUY' && !isBuyer() ? 'Sell milk' : 'Request milk'}</a></div>
     <div class="chips"><button class="chip ${market.type === 'SELL' ? 'on' : ''}" data-act="marketTab" data-type="SELL">Milk for sale</button><button class="chip ${market.type === 'BUY' ? 'on' : ''}" data-act="marketTab" data-type="BUY">Buy requests</button>
       <button class="chip" data-act="marketFilter">${icon('filter', 'sm')} Filter${active ? ` (${active})` : ''}</button></div>
-    ${items.length ? items.map(listingCard) : html`<div class="card empty">No matching listings. Try removing filters.</div>`}
+    <a class="market-link" href="#/milk-alerts">${icon('bell', 'sm')} <span>Alerts and saved milk</span></a>
+    ${fit.length ? html`<h3 class="mt8">${icon('spark', 'sm')} For you</h3>${fit.map((l) => listingCard(l))}<h3 class="mt18">All listings</h3>` : ''}
+    ${items.length ? items.map(listingCard) : html`<div class="card empty">No matching listings. Try removing filters, or make a milk alert.</div>`}
     ${mine.length ? html`<h3 class="mt18">My listings</h3>${mine.map(listingCard)}` : ''}`);
 }
 
@@ -154,7 +160,8 @@ const listingCard = (l) => html`<a class="card card-link" href="#/listing/${l.id
   <div class="row between"><b>${litres(l.litres_remaining)} <span class="muted">of ${litres(l.litres_total)}</span></b><span class="pill ${l.listing_type === 'SELL' ? 'green' : 'gold'}">${l.listing_type === 'SELL' ? 'For sale' : 'Wanted'}</span></div>
   <div class="price">${rwf(l.price_per_litre)}<span class="muted small"> / litre</span></div>
   <div class="muted small">${icon('pin', 'sm')} ${l.location_name}${l.district ? ', ' + l.district : ''}${l.distance_km != null ? ` - ${l.distance_km} km away` : ''}</div>
-  <div class="small">${l.owner.name} ${l.owner.is_verified ? pill(['Verified', 'green']) : ''} ${l.mine ? pill(['Mine', '']) : ''} ${l.status !== 'OPEN' ? pill([l.status, 'red']) : ''}</div></a>`;
+  <div class="small">${l.owner.name} ${l.owner.is_verified ? pill(['Verified', 'green']) : ''} ${l.mine ? pill(['Mine', '']) : ''} ${l.saved ? pill(['Saved', 'gold']) : ''} ${l.status !== 'OPEN' ? pill([l.status, 'red']) : ''}</div>
+  ${l.why ? html`<div class="why small">${icon('check', 'sm')} ${l.why.join(', ')}</div>` : ''}</a>`;
 
 function marketFilter() {
   const f = market.filters;
@@ -187,13 +194,14 @@ async function listingView(id) {
     <dl class="kv"><dt>Available</dt><dd>${litres(l.litres_remaining)} of ${litres(l.litres_total)}</dd><dt>Location</dt><dd>${l.location_name}${l.district ? ', ' + l.district : ''}</dd>
       <dt>From</dt><dd>${fmtDate(l.available_from)}</dd><dt>Until</dt><dd>${l.available_until ? fmtDate(l.available_until) : 'Not set'}</dd>
       <dt>Posted by</dt><dd><a href="#/user/${l.owner.id}">${l.owner.name}</a> (${ROLE_LABEL[l.owner.role] || l.owner.role}) ${l.owner.is_verified ? pill(['Verified', 'green']) : ''}</dd>
+      ${l.reliability.requests ? html`<dt>Answers in time</dt><dd>${l.reliability.answered} of ${l.reliability.requests} bookings</dd>` : ''}
       <dt>Quality terms</dt><dd>${hasQ ? html`Lactometer ${sg(q.min_lactometer)} to ${sg(q.max_lactometer)}${q.max_temperature_c != null ? `, max ${q.max_temperature_c} C` : ''}` : 'None written'}</dd>
       <dt>Longest trip</dt><dd>${q.max_transit_minutes ? q.max_transit_minutes + ' min from pickup to arrival' : 'Not set'}</dd>
       <dt>Other terms</dt><dd>${l.terms || '-'}</dd></dl>
     ${hasQ ? html`<div class="notice info small">These numbers were written by the person who posted the listing. They are the deal's own agreed range, not a food-safety standard.</div>` : ''}
     ${l.can_book ? html`<button class="btn gold block" data-act="bookListing" data-id="${l.id}" data-max="${l.litres_remaining}" data-type="${l.listing_type}">${l.listing_type === 'SELL' ? 'Book this milk' : 'Offer to supply'}</button>
       <p class="hint center">${l.listing_type === 'SELL' ? 'You can book all of it or only part.' : 'You can offer all the litres requested or only part; the rest stays open for others.'} The other person must confirm within a short time or the booking expires and you can try again.</p>` : ''}
-    ${!l.mine ? html`<div class="btn-row mt8"><a class="btn small ghost" href="#/user/${l.owner.id}">See ${l.owner.name.split(' ')[0]}'s profile and follow</a><button class="btn small ghost" data-act="report" data-listing="${l.id}">Report listing</button></div>` : ''}
+    ${!l.mine ? html`<div class="btn-row mt8"><button class="btn small ${l.saved ? 'gold' : 'ghost'}" data-act="saveListing" data-id="${l.id}">${icon('heart', 'sm')} ${l.saved ? 'Saved' : 'Save'}</button><a class="btn small ghost" href="#/user/${l.owner.id}">See ${l.owner.name.split(' ')[0]}'s profile and follow</a><button class="btn small ghost" data-act="report" data-listing="${l.id}">Report listing</button></div>` : ''}
     ${l.mine && l.status === 'OPEN' ? html`<button class="btn ghost block" data-act="cancelListing" data-id="${l.id}">Cancel this listing</button>` : ''}</div>`);
 }
 function bookListing(el) {

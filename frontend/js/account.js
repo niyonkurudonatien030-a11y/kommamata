@@ -27,14 +27,15 @@ export async function settingsView(main) {
       <button class="btn small ghost" data-act="verifyEmail">${u.email ? (u.email_verified ? 'Change email' : 'Confirm my email') : 'Add an email'}</button>` : html`<p class="small muted">Email notifications are not switched on for this server yet.</p>`}
       <p class="hint">SMS notifications are not available in the pilot.</p></div>
     <div class="card"><h3>${icon('bell')} Alerts on this phone</h3>
-      <p class="small">A loud sound and a phone notification when something new happens, while AmataShield is open (also in another tab). Emails reach you when it is closed.</p>
+      <p class="small">A loud sound and a phone notification when something new happens, also when AmataShield is closed. A booking must be confirmed within minutes, so keep this on.</p>
       <p class="small">Phone notifications: ${pill(alerts.STATUS_TEXT[alerts.permission()])}</p>
       ${alerts.permission() === 'default' ? html`<button class="btn small gold" data-act="alertsOn">Turn on alerts</button>` : ''}
       ${alerts.permission() === 'denied' ? html`<p class="hint">You blocked notifications. To allow them: tap the lock or the three dots next to the address, open Site settings, Notifications, Allow.</p>` : ''}
       <label class="check mt8"><input type="checkbox" data-act="toggleAlertSound" ${alerts.soundOn() ? html`checked` : ''}> <span>Play the alert sound</span></label>
       <button class="btn small ghost" data-act="alertsTest">Test the sound</button>
       <p class="hint">Turn the phone volume up. Silent mode may mute the sound.</p></div>
-    <div class="card"><h3>${icon('lock')} Security</h3><button class="btn ghost block" data-act="changePassword">Change password</button></div>
+    <div class="card"><h3>${icon('lock')} Security</h3><button class="btn ghost block" data-act="changePassword">Change password</button>
+      <a class="list-item mt8" href="#/security">${icon('phone', 'sm')} My devices, and protect my account</a>${staff ? '' : html`<a class="list-item" href="#/blocked">${icon('users', 'sm')} Blocked people</a><a class="list-item" href="/api/users/me/export.json" download>${icon('file', 'sm')} Download my data</a>`}</div>
     ${staff ? '' : html`<div class="card"><h3>Phone number</h3><p class="small">Current number: <b data-no-translate>${u.phone}</b></p>
       ${phoneReq ? html`<div class="notice small">Change to <b data-no-translate>${phoneReq.new_phone}</b>: ${phoneReq.status === 'CODE_SENT' ? 'a code was sent by WhatsApp to the new number.' : 'waiting for support to send a code by WhatsApp to the new number.'}</div>
         ${phoneReq.status === 'CODE_SENT' ? html`<button class="btn small gold" data-act="phoneConfirm">Enter the code</button>` : ''}` : html`<button class="btn ghost block" data-act="phoneChange">Change my phone number</button>`}
@@ -68,18 +69,23 @@ export async function helpView(main) {
       <div class="btn-row mt8"><button class="btn ghost" data-act="siteFeedback" data-kind="idea">Suggest an idea</button><button class="btn ghost" data-act="siteFeedback" data-kind="complaint">Complaint or claim</button></div></div>
     ${mine.length ? html`<div class="card"><h3>My messages</h3>${mine.map((f) => html`<div class="list-item"><div class="row between"><b>${f.kind}</b>${pill([f.status.replace('_', ' ').toLowerCase(), f.status === 'CLOSED' ? 'green' : 'gold'])}</div>${f.stars ? stars(f.stars) : ''}<div class="small">${f.message || ''}</div>${f.staff_note ? html`<div class="notice ok small">Reply: ${f.staff_note}</div>` : ''}<div class="small muted">${fmtDate(f.created_at)}</div></div>`)}</div>` : ''}
     ${reports.length ? html`<div class="card"><h3>My reports</h3>${reports.map((r) => html`<div class="list-item row between"><span>${r.id} - ${r.category.replace(/_/g, ' ')}</span>${pill([r.status.toLowerCase(), r.status === 'OPEN' ? 'gold' : 'green'])}</div>`)}</div>` : ''}
-    <div class="card"><h3>Rules and privacy</h3><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.2)</a><a class="list-item" href="/legal.html#report">How to report a problem (scams, threats, hacking)</a><a class="list-item" href="/legal.html#terms">Terms of Use</a><a class="list-item" href="/legal.html#conduct">Code of Conduct for all roles</a><a class="list-item" href="/legal.html#roles">Role agreements</a><a class="list-item" href="/legal.html#enforcement">Warnings, suspension and appeals</a><a class="list-item" href="/legal.html#cookies">Cookies</a></div>`);
+    <div class="card"><h3>Rules and privacy</h3><a class="list-item" href="/legal.html#privacy">Privacy Policy (version 1.3)</a><a class="list-item" href="/legal.html#report">How to report a problem (scams, threats, hacking)</a><a class="list-item" href="/legal.html#terms">Terms of Use</a><a class="list-item" href="/legal.html#conduct">Code of Conduct for all roles</a><a class="list-item" href="/legal.html#roles">Role agreements</a><a class="list-item" href="/legal.html#enforcement">Warnings, suspension and appeals</a><a class="list-item" href="/legal.html#cookies">Cookies</a></div>`);
   chatBox(document.getElementById('chat'));
 }
 
 // ---------- public profile ----------
 export async function userView(main, id) {
   const p = await api.get(`/users/${id}/profile`);
+  if (p.i_block) {
+    setHtml(main, html`<a href="#/market" data-act="goBack">&larr; Back</a><div class="card mt8"><h2>${p.full_name}</h2><p>You blocked this person.</p><button class="btn ghost block" data-act="unblockUser" data-id="${p.id}">Unblock</button></div>`);
+    return;
+  }
+  const rel = p.reliability;
   setHtml(main, html`<a href="#/market" data-act="goBack">&larr; Back</a><div class="card mt8">
     <div class="row">${p.has_photo ? html`<img class="avatar" src="/api/users/${p.id}/photo" alt="">` : ''}<div><h2>${p.full_name}</h2><div class="small muted">${ROLE_LABEL[p.role]}${p.business_name ? ' - ' + p.business_name : ''} - ${p.district || 'Rwanda'}</div></div></div>
     <div class="row wrap mt8">${p.is_verified ? pill(['Verified', 'green']) : pill(['Not verified', ''])}${p.account_kind !== 'personal' ? pill([p.account_kind, '']) : ''}</div>
-    <dl class="kv mt12"><dt>Rating</dt><dd>${p.rating.count ? html`${stars(p.rating.average)} ${p.rating.average} (${p.rating.count})` : 'No ratings yet'}</dd><dt>Completed deals</dt><dd>${p.completed_deals}</dd><dt>Followers</dt><dd>${p.followers}</dd><dt>Member since</dt><dd>${fmtDay(p.member_since)}</dd></dl>
-    ${p.is_me ? '' : html`<div class="btn-row">${p.i_follow ? html`<button class="btn ghost" data-act="follow" data-id="${p.id}" data-on="0">Following - stop</button>` : html`<button class="btn gold" data-act="follow" data-id="${p.id}" data-on="1">Follow</button>`}<button class="btn ghost" data-act="report" data-user="${p.id}">Report</button></div>
+    <dl class="kv mt12"><dt>Rating</dt><dd>${p.rating.count ? html`${stars(p.rating.average)} ${p.rating.average} (${p.rating.count})` : 'No ratings yet'}</dd><dt>Completed deals</dt><dd>${p.completed_deals}</dd>${rel.requests ? html`<dt>Answers in time</dt><dd>${rel.answered} of ${rel.requests} bookings</dd>` : ''}${rel.delivered_by_code ? html`<dt>Handed over with code</dt><dd>${rel.delivered_by_code} of ${rel.delivered} deliveries</dd>` : ''}<dt>Followers</dt><dd>${p.followers}</dd><dt>Member since</dt><dd>${fmtDay(p.member_since)}</dd></dl>
+    ${p.is_me ? '' : html`<div class="btn-row">${p.i_follow ? html`<button class="btn ghost" data-act="follow" data-id="${p.id}" data-on="0">Following - stop</button>` : html`<button class="btn gold" data-act="follow" data-id="${p.id}" data-on="1">Follow</button>`}<button class="btn ghost" data-act="report" data-user="${p.id}">Report</button><button class="btn ghost" data-act="blockUser" data-id="${p.id}" data-name="${p.full_name}">Block</button></div>
       <p class="hint">Following means you get a notification when ${p.full_name.split(' ')[0]} posts milk for sale or a buy request.</p>`}</div>
     ${p.open_listings.length ? html`<div class="card"><h3>Open listings</h3>${p.open_listings.map((l) => html`<a class="list-item" href="#/listing/${l.id}"><b>${litres(l.litres_remaining)}</b> ${l.listing_type === 'SELL' ? 'for sale' : 'wanted'} at ${rwf(l.price_per_litre)}/L <span class="muted small">${l.location_name}</span></a>`)}</div>` : ''}
     <div class="card"><h3>What others say</h3>${p.comments.length ? p.comments.map((c) => html`<div class="list-item">${stars(c.stars)} <span class="small muted">${ROLE_LABEL[c.from_role] || ''} - ${fmtDay(c.created_at)}</span><div>${c.comment}</div></div>`) : html`<div class="empty">No comments yet.</div>`}</div>`);

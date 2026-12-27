@@ -5,7 +5,7 @@ from .. import audit
 from ..common import ApiError, BUYER_ROLES, SELLER_ROLES, field, iso, json_body, new_public_id, now, parse_iso
 from ..database import get_db
 from ..security import login_required
-from ..services import readiness
+from ..services import blocks, milkalerts, readiness, reliability
 from ..services import transactions as T
 from ..services.matching import haversine_km
 
@@ -23,6 +23,7 @@ def listing_json(db, r, viewer, distance=None):
                                      "max_transit_minutes": r["max_transit_minutes"]},
             "terms": r["terms"], "status": r["status"], "created_at": r["created_at"], "mine": r["owner_id"] == viewer["id"],
             "distance_km": round(distance, 1) if distance is not None else None,
+            "saved": db.execute("SELECT 1 FROM saved_listings WHERE user_id=? AND listing_id=?", (viewer["id"], r["id"])).fetchone() is not None,
             "owner": {"id": o["public_id"], "name": o["business_name"] or o["full_name"], "role": o["role"],
                       "district": o["district"], "is_verified": bool(o["is_verified"])},
             "can_book": r["status"] == "OPEN" and r["owner_id"] != viewer["id"] and (
@@ -67,7 +68,8 @@ def create_listing():
     audit.log(db, "LISTING_CREATED", u["id"], None, {"listing": pid, "type": ltype, "litres": litres})
     r = db.execute("SELECT * FROM listings WHERE id=?", (cur.lastrowid,)).fetchone()
     from .community import notify_followers
-    notify_followers(db, u, r)
+    told = notify_followers(db, u, r)
+    milkalerts.tell(db, u, r, skip=told)
     return jsonify(listing_json(db, r, u)), 201
 
 
@@ -104,8 +106,13 @@ def search_listings():
     if a.get("district"):
         q += " AND district=?"
         args.append(a["district"].strip())
-    items = []
+    items, hidden = [], blocks.hidden_ids(db, u["id"])
+    if a.get("saved") == "1":
+        q += " AND id IN (SELECT listing_id FROM saved_listings WHERE user_id=?)"
+        args.append(u["id"])
     for r in db.execute(q + " ORDER BY id DESC LIMIT 300", args):
+        if r["owner_id"] in hidden:
+            continue
         dist = None
         if near_lat is not None and near_lon is not None and r["latitude"] is not None:
             dist = haversine_km(near_lat, near_lon, r["latitude"], r["longitude"])
@@ -131,9 +138,63 @@ def search_listings():
 def get_listing(pid):
     db = get_db()
     r = db.execute("SELECT * FROM listings WHERE public_id=?", (pid,)).fetchone()
-    if not r:
+    if not r or blocks.between(db, r["owner_id"], g.user["id"]):
         raise ApiError("Listing not found", 404)
-    return jsonify(listing_json(db, r, g.user))
+    return jsonify({**listing_json(db, r, g.user), "reliability": reliability.of(db, r["owner_id"])})
+
+
+# ---------------- 1.7: for you, saved listings, milk alerts ----------------
+@bp.get("/listings/for-you")
+@login_required()
+def for_you():
+    """Up to three open listings that fit this person, each with the reasons."""
+    db = get_db()
+    return jsonify([{**listing_json(db, r, g.user), "why": why} for r, why in milkalerts.for_you(db, g.user)])
+
+
+@bp.post("/listings/<pid>/save")
+@login_required()
+def save_listing(pid):
+    """Save a listing, or remove it if it was saved."""
+    db = get_db()
+    r = db.execute("SELECT * FROM listings WHERE public_id=?", (pid,)).fetchone()
+    if not r or blocks.between(db, r["owner_id"], g.user["id"]):
+        raise ApiError("Listing not found", 404)
+    if db.execute("DELETE FROM saved_listings WHERE user_id=? AND listing_id=?", (g.user["id"], r["id"])).rowcount:
+        return jsonify({"saved": False})
+    db.execute("INSERT INTO saved_listings (user_id, listing_id, created_at) VALUES (?,?,?)", (g.user["id"], r["id"], iso()))
+    return jsonify({"saved": True})
+
+
+@bp.get("/milk-alerts")
+@login_required()
+def my_alerts():
+    return jsonify([dict(r) for r in get_db().execute("SELECT id, listing_type, district, price_limit, min_litres, created_at FROM milk_alerts "
+                                                      "WHERE user_id=? ORDER BY id DESC", (g.user["id"],))])
+
+
+@bp.post("/milk-alerts")
+@login_required("farmer", "buyer", "collector", "coop_admin")
+def add_alert():
+    """Tell me when a new listing fits: type, district, price and litres."""
+    db, d, u = get_db(), json_body(), g.user
+    ltype = field(d, "listing_type", choices=("SELL", "BUY"))
+    if u["role"] not in (BUYER_ROLES if ltype == "SELL" else SELLER_ROLES):
+        raise ApiError("Your account role cannot use this kind of alert", 403)
+    if db.execute("SELECT COUNT(*) FROM milk_alerts WHERE user_id=?", (u["id"],)).fetchone()[0] >= milkalerts.MAX_ALERTS:
+        raise ApiError(f"You can keep up to {milkalerts.MAX_ALERTS} milk alerts. Remove one first.", 409)
+    cur = db.execute("INSERT INTO milk_alerts (user_id, listing_type, district, price_limit, min_litres, created_at) VALUES (?,?,?,?,?,?)",
+                     (u["id"], ltype, field(d, "district", required=False, maxlen=60), field(d, "price_limit", "int", required=False, min=1, max=100000),
+                      field(d, "min_litres", "float", required=False, min=1, max=100000), iso()))
+    return jsonify({"id": cur.lastrowid}), 201
+
+
+@bp.delete("/milk-alerts/<int:aid>")
+@login_required()
+def remove_alert(aid):
+    if not get_db().execute("DELETE FROM milk_alerts WHERE id=? AND user_id=?", (aid, g.user["id"])).rowcount:
+        raise ApiError("Alert not found", 404)
+    return jsonify({"ok": True})
 
 
 @bp.post("/listings/<pid>/book")

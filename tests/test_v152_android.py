@@ -28,6 +28,12 @@ class InstallableAppTests(BaseCase):
             self.assertIn('rel="manifest" href="/manifest.webmanifest"', (ROOT / "frontend" / f"{p}.html").read_text(encoding="utf-8"), p)
         self.assertNotIn("manifest", (ROOT / "frontend" / "staff.html").read_text(encoding="utf-8"))
 
+    def test_download_button_is_on_the_pages(self):
+        for p in ("index", "login", "register", "community"):
+            self.assertIn("data-install", (ROOT / "frontend" / f"{p}.html").read_text(encoding="utf-8"), p)
+        for js in ("app", "misc"):
+            self.assertIn("data-install", (ROOT / "frontend" / "js" / f"{js}.js").read_text(encoding="utf-8"), js)
+
     def test_offline_page_and_service_worker(self):
         c = self.app.test_client()
         self.assertEqual(c.get("/offline.html").status_code, 200)

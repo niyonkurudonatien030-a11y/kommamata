@@ -297,3 +297,41 @@ details summary{cursor:pointer}
 .overlay.join .sheet img{margin:0 auto 6px;display:block}
 html[data-theme="night"] .tip-card{background:var(--card)}
 html[data-theme="night"] .pill.kind-amazina,html[data-theme="night"] .pill.kind-ibyivugo,html[data-theme="night"] .pill.kind-saying{background:#3a3000;color:var(--gold)}
+
+/* ---------------------------------------------------------------- version 1.7: gradient buttons (white text at 5:1 or more) */
+.btn{background:linear-gradient(135deg,#0B5D3B,#17774A);box-shadow:0 3px 10px -5px rgba(11,93,59,.7)}
+.btn.gold{background:linear-gradient(135deg,#FFCF45,#F09A0A);box-shadow:0 3px 10px -5px rgba(240,154,10,.8);color:#0B1F3A}
+.btn.navy,html[data-theme="night"] .btn.navy{background:linear-gradient(135deg,#0B1F3A,#1F5287);color:#fff}
+.btn.danger{background:linear-gradient(135deg,#C0392B,#96271B)}
+.btn.ghost,.btn.plain{background:transparent;box-shadow:none}
+.btn.light{background:#fff}html[data-theme="night"] .btn.light{background:var(--card)}
+.app-header{background:linear-gradient(100deg,#0B5D3B,#0C4F63)}
+.chip.on,html[data-theme="night"] .chip.on{background:linear-gradient(135deg,#0B5D3B,#17774A)}
+a.chip{text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.why{color:var(--green-deep);display:flex;gap:4px;align-items:flex-start;margin-top:6px}
+html[data-theme="night"] .why,html[data-theme="night"] .code-big,html[data-theme="night"] .price{color:var(--green-fresh)}
+.danger-card{border-left:5px solid var(--danger)}
+.danger-card ul{padding-left:20px;margin:0 0 12px}
+.handover{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--green-soft);border:2px dashed var(--green);border-radius:14px;padding:12px;margin:10px 0}
+.comment{border-top:1px solid var(--line);padding:10px 0 6px}.comment .plain{color:inherit;text-decoration:none}
+.comment.answer{margin-left:18px;padding-left:12px;border-top:0;border-left:3px solid var(--green-fresh)}
+.comment .post-body{margin:4px 0}
+.comment .links{display:flex;gap:6px}
+.comment .links button{background:none;border:0;color:var(--green-deep);font-weight:700;font-size:.85rem;padding:8px 8px 8px 0;min-height:36px;cursor:pointer}
+html[data-theme="night"] .comment .links button{color:var(--green-fresh)}
+.market-head{margin-bottom:10px}
+.market-link{display:flex;align-items:center;gap:6px;font-weight:700;min-height:40px;margin-bottom:6px}
+/* night theme repairs: the alerts banner, the open tab and the header icons were hard to see */
+html[data-theme="night"] .alert-banner{background:#17395C}
+html[data-theme="night"] .alert-banner .btn.ghost{color:#fff;border-color:rgba(255,255,255,.6)}
+html[data-theme="night"] .bottom-nav a{color:var(--muted)}
+html[data-theme="night"] .bottom-nav a.active{color:var(--green-fresh)}html[data-theme="night"] .bottom-nav a.active svg{stroke:var(--green-fresh)}
+html[data-theme="night"] .app-header .icon-btn{color:#fff}
+html[data-theme="night"] .badge-dot,html[data-theme="night"] .count-badge,html[data-theme="night"] .app-header .lang-switch button.on{color:#0B1F3A}
+/* "Download the app": hidden inside the installed app */
+html.as-app [data-install]{display:none!important}
+.btn.download{margin-top:12px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.75);box-shadow:none}
+.install-card{width:100%;border:0;border-left:4px solid var(--gold);text-align:left;color:inherit;cursor:pointer;display:flex}
+.install-btn{margin-bottom:10px}
+.install-steps{border-top:1px solid var(--line);padding:10px 0}.install-steps summary{font-weight:700;min-height:32px}
+.install-steps ol{margin:6px 0 0;padding-left:22px}.install-steps li{margin:4px 0}

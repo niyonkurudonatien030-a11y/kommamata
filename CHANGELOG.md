@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.7.0 - 27 December 2026 (ideas from Ingazi's specifications)
+- **Alerts when AmataShield is closed** (Web Push, no paid service): a booking has 3 minutes, so it must reach a phone in
+  a pocket. Booking alerts expire with the booking. The push service cannot read the words. New dependency
+  `cryptography>=42`. The signing key is made once and kept in the database (or `VAPID_PRIVATE_KEY`).
+- **Handover code**: when the milk leaves, the buyer sees four numbers and gives them to the carrier on receipt. Without
+  the code the carrier must write why; the buyer is told and the history keeps it. Five wrong tries, then a wait.
+- **My devices and "Protect my account"**: see and sign out devices; warning for a new device or a new payment method.
+  Protect signs the others out, sets a new password, removes payment methods and listings added since the attack, and
+  locks payment methods, phone, email and account closing for 24 hours. A password change or reset now signs other
+  devices out (before 1.7 a stolen login kept working).
+- **Milk alerts** (type, district, price, litres; five each), **saved listings** and **For you** (up to three, with reasons).
+- **Comments and answers** under Inka posts (members only), with delete, report and staff hide.
+- **Block a person**, both ways; existing deals and their chat continue.
+- **Facts on profiles**: bookings answered in time, deliveries handed over with the code.
+- **Two signatures for a permanent ban** and **an appeal reviewer who did not decide first**, when the team has two such
+  people. A one-person team works as before, and the audit history records it.
+- **Download my data** (JSON) without other people's details.
+- **Download the app** button on the homepage, login, registration, community, Home and Me: one press where the browser
+  allows it, otherwise the steps for that phone. It disappears inside the installed app.
+- Gradient buttons; night theme repairs (alerts banner, open tab, header icons); 87 new Kinyarwanda drafts.
+- Privacy Policy 1.3. `retention.py` also covers the new data.
+- `POST /api/transactions/<id>/arrived` now takes `code` or `no_code_reason`.
+
+## 1.6.0 hosting update - 23 December 2026 (own server, Oracle Cloud)
+- `scripts/backup.py` now also saves identity documents (`private/`), community photos (`posts/`) and `secret.key`;
+  checks database integrity; refuses a missing database; `BACKUP_DIR`, `BACKUP_KEEP_DAYS`, `BACKUP_ENV_FILE`.
+- An `https://` `PUBLIC_URL` turns on HTTPS-only cookies.
+- Messages no longer assume Render.
+- New `deploy/oracle/`: install/update script, Nginx, systemd service, daily backup timer, restore script.
+  One Gunicorn worker with 8 threads, so login limits are counted in one place.
+
 ## 1.6.0 - 4 December 2026 (Inka corner, hot deals on the homepage, daily tips)
 - **Inka corner** (`/community.html` for everyone, `#/community` in the app): posts of six kinds - how I feel, my cow
   (photo), amazina y'inka, ibyivugo by'amahomvu, sayings and proverbs, milk and cow words. Posts are public: visitors

@@ -1,0 +1,11 @@
+[Unit]
+Description=AmataShield backup
+
+[Service]
+Type=oneshot
+User=amata
+Group=amata
+WorkingDirectory=/opt/amatashield/app
+EnvironmentFile=/etc/amatashield/amata.env
+Environment=BACKUP_DIR=/var/backups/amatashield BACKUP_ENV_FILE=/etc/amatashield/amata.env PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/amatashield/venv/bin/python scripts/backup.py

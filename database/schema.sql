@@ -618,3 +618,85 @@ CREATE TABLE IF NOT EXISTS daily_tips_sent (
   tip_id TEXT NOT NULL,
   PRIMARY KEY (user_id, day)
 );
+
+-- ---------------------------------------------------------------- version 1.7 (ideas shared with Ingazi)
+-- One row per login on a device. Only a hash of the login mark is stored. Signing a device out sets revoked_at.
+CREATE TABLE IF NOT EXISTS logins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  mark TEXT NOT NULL UNIQUE,
+  device TEXT NOT NULL,
+  made_at TEXT NOT NULL,
+  seen_at TEXT NOT NULL,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_logins_user ON logins(user_id);
+
+-- Phones that receive alerts when AmataShield is closed (Web Push). Tied to the login, so signing out stops them.
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  login_id INTEGER REFERENCES logins(id),
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_push_user ON push_subs(user_id);
+CREATE TABLE IF NOT EXISTS server_keys (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- "Tell me when": a saved search. A new listing that fits sends one alert.
+CREATE TABLE IF NOT EXISTS milk_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  listing_type TEXT NOT NULL CHECK (listing_type IN ('SELL','BUY')),
+  district TEXT,
+  price_limit INTEGER,                     -- SELL: highest price per litre; BUY: lowest price per litre
+  min_litres REAL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_milk_alerts ON milk_alerts(listing_type, user_id);
+CREATE TABLE IF NOT EXISTS saved_listings (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  listing_id INTEGER NOT NULL REFERENCES listings(id),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, listing_id)
+);
+
+CREATE TABLE IF NOT EXISTS blocks (
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  blocked_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, blocked_id),
+  CHECK (user_id != blocked_id)
+);
+CREATE INDEX IF NOT EXISTS idx_blocks_other ON blocks(blocked_id);
+
+-- Comments under Inka posts, with one level of answers. Members only: visitors see the number, not the words.
+CREATE TABLE IF NOT EXISTS post_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  public_id TEXT NOT NULL UNIQUE,
+  post_id INTEGER NOT NULL REFERENCES posts(id),
+  parent_id INTEGER REFERENCES post_comments(id),
+  author_id INTEGER NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'VISIBLE' CHECK (status IN ('VISIBLE','HIDDEN','DELETED')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comments_post ON post_comments(post_id, status);
+
+-- A permanent ban needs two staff members. The account is suspended at once and waits here for the second signature.
+CREATE TABLE IF NOT EXISTS ban_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  public_id TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  category TEXT NOT NULL,
+  note TEXT,
+  report_id INTEGER REFERENCES reports(id),
+  asked_by INTEGER NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL DEFAULT 'WAITING' CHECK (status IN ('WAITING','SIGNED','REFUSED','CANCELLED')),
+  decided_by INTEGER REFERENCES users(id),
+  decision_note TEXT,
+  decided_at TEXT,
+  created_at TEXT NOT NULL
+);

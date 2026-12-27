@@ -1,0 +1,22 @@
+[Unit]
+Description=AmataShield
+After=network.target
+
+[Service]
+User=amata
+Group=amata
+WorkingDirectory=/opt/amatashield/app
+EnvironmentFile=/etc/amatashield/amata.env
+# One worker: the login limits live in the process memory, so they are counted in one place.
+ExecStart=/opt/amatashield/venv/bin/gunicorn run:app --workers 1 --threads 8 --timeout 120 --bind 127.0.0.1:8000
+Restart=always
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/amatashield
+
+[Install]
+WantedBy=multi-user.target

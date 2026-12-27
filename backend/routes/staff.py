@@ -11,7 +11,7 @@ from .. import audit
 from ..common import ApiError, check_email, field, iso, json_body, new_public_id, now
 from ..database import get_db
 from ..security import hash_password, throttle_check, throttle_clear, throttle_fail, verify_password
-from ..services import mailer, moderation, otp, siteinfo
+from ..services import devices, mailer, moderation, otp, siteinfo
 from ..services.notifier import notify
 from ..staff import STAFF_LABEL, STAFF_ROLES, can, staff_required
 from .account import doc_json
@@ -89,8 +89,7 @@ def verify():
     else:
         otp.check(db, u["id"], "staff_login", code)
     throttle_clear(key)
-    session.clear()
-    session["uid"] = u["id"]
+    devices.start(db, u["id"])
     session["staff"] = True
     session.permanent = False   # staff sessions end when the browser closes
     db.execute("UPDATE users SET last_seen_at=? WHERE id=?", (iso(), u["id"]))
@@ -159,6 +158,7 @@ def reset_member(pid):
     temp = _temp_password()
     db.execute("UPDATE users SET password_hash=?, must_change_password=1, totp_secret=NULL, totp_pending=NULL, updated_at=? "
                "WHERE id=?", (hash_password(temp), iso(), u["id"]))
+    devices.sign_out(db, u["id"])
     audit.log(db, "STAFF_RESET", g.user["id"], None, {"username": u["username"]})
     return jsonify({"temporary_password": temp})
 
@@ -428,6 +428,11 @@ def decide_appeal(pid):
     a = db.execute("SELECT * FROM appeals WHERE public_id=?", (pid,)).fetchone()
     if not a or a["status"] != "OPEN":
         raise ApiError("Appeal not found or already decided", 404)
+    # 1.7: users are promised a reviewer who did not make the first decision. Only a one-person team is excepted.
+    first = moderation.deciders(db, a["user_id"])
+    same_person = g.user["id"] in first
+    if same_person and moderation.others_who_can(db, "appeals.decide", first):
+        raise ApiError("You took part in the first decision. Another reviewer must decide this appeal.", 403, "NOT_INDEPENDENT")
     accept = field(d, "accept", "bool")
     note = field(d, "note", maxlen=1000)
     db.execute("UPDATE appeals SET status=?, decision_note=?, decided_by=?, decided_at=? WHERE id=?",
@@ -436,7 +441,43 @@ def decide_appeal(pid):
     if accept:
         moderation.apply(db, g.user, u, "REINSTATE", u["status_category"] or "conduct", "Appeal accepted: " + note)
         db.execute("UPDATE users SET strikes=MAX(strikes-1,0) WHERE id=?", (u["id"],))
-    audit.log(db, "APPEAL_" + ("ACCEPTED" if accept else "REJECTED"), g.user["id"], None, {"appeal": pid})
+    audit.log(db, "APPEAL_" + ("ACCEPTED" if accept else "REJECTED"), g.user["id"], None, {"appeal": pid, "same_person": same_person})
+    return jsonify({"ok": True})
+
+
+# =============================== permanent bans waiting for the second signature (1.7) ===============================
+@bp.get("/bans")
+@staff_required("moderate.ban")
+def bans():
+    return jsonify([{"id": r["public_id"], "user": r["upid"], "full_name": r["full_name"], "strikes": r["strikes"], "category": r["category"],
+                     "note": r["note"], "asked_by": r["asker"], "mine": r["asked_by"] == g.user["id"], "created_at": r["created_at"]} for r in get_db().execute(
+        "SELECT b.*, u.public_id AS upid, u.full_name, u.strikes, s.full_name AS asker FROM ban_requests b JOIN users u ON u.id=b.user_id "
+        "JOIN users s ON s.id=b.asked_by WHERE b.status='WAITING' ORDER BY b.id")])
+
+
+@bp.post("/bans/<pid>/sign")
+@staff_required("moderate.ban")
+def sign_ban(pid):
+    """The second person signs the permanent ban, or refuses it (then it becomes an ordinary suspension)."""
+    from datetime import timedelta
+    from ..common import parse_iso
+    db, d = get_db(), json_body()
+    b = db.execute("SELECT * FROM ban_requests WHERE public_id=? AND status='WAITING'", (pid,)).fetchone()
+    if not b:
+        raise ApiError("Request not found or already decided", 404)
+    if b["asked_by"] == g.user["id"]:
+        raise ApiError("The second signature must come from another person", 403)
+    ok, note = field(d, "sign", "bool"), field(d, "note", maxlen=1000)
+    db.execute("UPDATE ban_requests SET status=?, decided_by=?, decision_note=?, decided_at=? WHERE id=?",
+               ("SIGNED" if ok else "REFUSED", g.user["id"], note, iso(), b["id"]))
+    u = db.execute("SELECT * FROM users WHERE id=?", (b["user_id"],)).fetchone()
+    if ok:
+        moderation.apply(db, g.user, u, "BAN", b["category"], f"Second signature: {note}", report_id=b["report_id"], signed=True)
+    else:
+        until = iso(parse_iso(b["created_at"]) + timedelta(days=current_app.config["DEFAULT_SUSPENSION_DAYS"]))
+        moderation.set_status(db, u["id"], "suspended", until, b["category"])
+        audit.log(db, "BAN_REFUSED", g.user["id"], None, {"request": pid, "suspended_until": until})
+    notify(db, b["asked_by"], f"Permanent ban {pid} was " + ("signed." if ok else "refused. It is now an ordinary suspension."), "#/staff/bans")
     return jsonify({"ok": True})
 
 
@@ -499,6 +540,8 @@ def overview():
         c["open_reports"] = q("SELECT COUNT(*) FROM reports WHERE status='OPEN'")
     if can(u, "appeals.view"):
         c["open_appeals"] = q("SELECT COUNT(*) FROM appeals WHERE status='OPEN'")
+    if can(u, "moderate.ban"):
+        c["bans_to_sign"] = db.execute("SELECT COUNT(*) FROM ban_requests WHERE status='WAITING' AND asked_by!=?", (u["id"],)).fetchone()[0]
     if can(u, "feedback.view"):
         c["new_feedback"] = q("SELECT COUNT(*) FROM site_feedback WHERE status='NEW'")
     if can(u, "subs.review"):

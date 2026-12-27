@@ -49,7 +49,9 @@ def run(apply=False, inactive_days=365, cfg=None):
         for sql in ("DELETE FROM otp_codes WHERE created_at < ?",
                     "DELETE FROM notifications WHERE is_read=1 AND created_at < ?",
                     "DELETE FROM reset_requests WHERE status IN ('DONE','CLOSED') AND created_at < ?",
-                    "DELETE FROM email_outbox WHERE status IN ('SENT','FAILED') AND created_at < ?"):
+                    "DELETE FROM email_outbox WHERE status IN ('SENT','FAILED') AND created_at < ?",
+                    "DELETE FROM push_subs WHERE login_id IN (SELECT id FROM logins WHERE COALESCE(revoked_at, seen_at) < ?)",
+                    "DELETE FROM logins WHERE COALESCE(revoked_at, seen_at) < ?"):
             report["short_lived_rows"] += db.execute(sql, (short,)).rowcount
         # questions the help assistant could not answer: kept 90 days so staff can teach the answers
         report["short_lived_rows"] += db.execute("DELETE FROM kb_unanswered WHERE last_at < ?",
@@ -93,6 +95,9 @@ def run(apply=False, inactive_days=365, cfg=None):
                         fp.unlink()
             db.execute("UPDATE posts SET status='DELETED', title=NULL, body='', photo_filename=NULL WHERE author_id=?", (u["id"],))
             db.execute("DELETE FROM post_likes WHERE user_id=?", (u["id"],))
+            db.execute("UPDATE post_comments SET status='DELETED', body='' WHERE author_id=?", (u["id"],))
+            for table in ("push_subs", "logins", "milk_alerts", "saved_listings", "blocks"):
+                db.execute(f"DELETE FROM {table} WHERE user_id=?", (u["id"],))
             db.execute("DELETE FROM daily_tips_sent WHERE user_id=?", (u["id"],))
             db.execute("UPDATE users SET full_name='Deleted user', phone=?, email=NULL, business_name=NULL, sector=NULL, "
                        "latitude=NULL, longitude=NULL, photo_filename=NULL, password_hash='!', account_status='closed', "

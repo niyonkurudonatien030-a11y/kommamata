@@ -58,7 +58,8 @@ def load_user():
     if uid:
         db = get_db()
         row = db.execute("SELECT * FROM users WHERE id=? AND is_active=1", (uid,)).fetchone()
-        if row:
+        from .services import devices
+        if row and devices.check(db, row):
             g.user = row
             # "last seen" (one write per day at most) drives the retention rules in the privacy policy
             today = iso()[:10]

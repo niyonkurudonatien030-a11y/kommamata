@@ -2,14 +2,17 @@
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from backend.app import create_app
+from backend.config import load_config
 from backend.security import reset_throttle
 from tests.helpers import Api, BaseCase
 
@@ -124,10 +127,40 @@ class FlatLayoutAndBackupTests(BaseCase):
         out = subprocess.run([sys.executable, "-c", code], cwd=flat, env=env, capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), "201 ok True", out.stderr[-800:])
 
+    def test_backup_includes_identity_documents_photos_and_key(self):
+        data, out_dir = self.tmp / "d", self.tmp / "out"
+        for name in ("private/id.jpg", "posts/p.jpg", "evidence/T1/a.jpg", "secret.key"):
+            (data / name).parent.mkdir(parents=True, exist_ok=True)
+            (data / name).write_bytes(b"x")
+        sqlite3.connect(data / "amatashield.db").execute("CREATE TABLE t(x)").connection.close()
+        env = dict(os.environ, DATA_DIR=str(data), BACKUP_DIR=str(out_dir))
+        out = subprocess.run([sys.executable, "scripts/backup.py"], cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertIn("Backup written", out.stdout, out.stderr)
+        z = Path(out.stdout.split(": ", 1)[1].strip())
+        self.assertEqual(sorted(zipfile.ZipFile(z).namelist()),
+                         ["amatashield.db", "evidence/T1/a.jpg", "posts/p.jpg", "private/id.jpg", "secret.key"])
+        self.assertEqual(list(out_dir.iterdir()), [z])
+
+    def test_backup_refuses_a_missing_database(self):
+        env = dict(os.environ, DATA_DIR=str(self.tmp / "none"), BACKUP_DIR=str(self.tmp / "out2"))
+        out = subprocess.run([sys.executable, "scripts/backup.py"], cwd=ROOT, env=env, capture_output=True, text=True)
+        self.assertNotEqual(out.returncode, 0)
+        self.assertFalse((self.tmp / "none" / "amatashield.db").exists())
+
+    def test_https_public_url_turns_on_secure_cookies(self):
+        with mock.patch.dict(os.environ, {"PUBLIC_URL": "https://example.org", "SESSION_COOKIE_SECURE": ""}):
+            self.assertTrue(load_config({"SECRET_KEY": "k"})["SESSION_COOKIE_SECURE"])
+        with mock.patch.dict(os.environ, {"PUBLIC_URL": "", "SESSION_COOKIE_SECURE": "", "RENDER": ""}):
+            self.assertFalse(load_config({"SECRET_KEY": "k"})["SESSION_COOKIE_SECURE"])
+
     def test_backup_script_creates_zip_with_database_and_evidence(self):
         farmer, buyer = self.user("farmer"), self.user("buyer")
         tx = self.agreed_deal(farmer, buyer)
         self.photo(farmer, tx, "delivery_photo")
+        # the test app uses t.db; give the script the name it uses in real life, with real rows
+        src, dst = sqlite3.connect(self.tmp / "t.db"), sqlite3.connect(self.tmp / "amatashield.db")
+        src.backup(dst)
+        src.close(); dst.close()
         env = dict(os.environ, DATA_DIR=str(self.tmp))
         out = subprocess.run([sys.executable, "scripts/backup.py"], cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertIn("Backup written", out.stdout, out.stderr)

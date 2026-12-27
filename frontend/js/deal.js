@@ -32,7 +32,8 @@ export async function dealView(main, id, tab = 'overview') {
       ${idx >= 0 ? html`<div class="steps">${STEPS.map((s, i) => html`<i class="${i < idx ? 'done' : i === idx ? 'now' : ''}"></i>`)}</div>` : ''}
       <p class="small muted">${HELP[tx.status] || ''}</p>
       ${tx.status === 'REQUESTED' && tx.hold_expires_at ? html`<div class="notice">Time left to confirm: <span class="countdown" data-countdown="${tx.hold_expires_at}">...</span></div>` : ''}
-      ${mainActions.length ? html`<div class="btn-row">${mainActions.map((a) => html`<button class="btn ${BTN[a][1]}" data-act="deal" data-do="${a}" data-tx="${tx.id}" data-litres="${tx.litres}">${BTN[a][0]}</button>`)}</div>` : ''}</div>
+      ${tx.handover.code ? html`<div class="handover"><span>Your handover code</span><b class="code-big" data-no-translate>${tx.handover.code}</b><span class="small">Give these four numbers to the carrier only when the milk is in your hands. Never send them before.</span></div>` : ''}
+      ${mainActions.length ? html`<div class="btn-row">${mainActions.map((a) => html`<button class="btn ${BTN[a][1]}" data-act="deal" data-do="${a}" data-tx="${tx.id}" data-litres="${tx.litres}" data-code="${tx.handover.needed ? 1 : ''}">${BTN[a][0]}</button>`)}</div>` : ''}</div>
     ${tx.chat && tab !== 'chat' ? html`<a class="btn ghost block mt8" href="#/transaction/${tx.id}/chat">${icon('chat', 'sm')} Deal chat${tx.chat.unread ? html` <span class="count-badge">${tx.chat.unread} new</span>` : tx.chat.count ? ` (${tx.chat.count})` : ''}</a>` : ''}
     <div class="tabs" role="tablist">${tabs.map(([k, l]) => html`<a class="tab ${k === tab ? 'on' : ''}" href="#/transaction/${tx.id}/${k}" role="tab">${l}${k === 'chat' && tx.chat.unread && tab !== 'chat' ? html` <span class="count-badge">${tx.chat.unread}</span>` : ''}</a>`)}</div>
     <div id="tabbody"></div>`);
@@ -169,6 +170,7 @@ function tripCard(tx) {
 function delivery(tx) {
   const j = tx.job;
   return html`${tripCard(tx)}<div class="card"><h3>${icon('truck')} Transport</h3><p>${{ UNDECIDED: 'Transport is not arranged yet.', SELF: 'A party carries the milk themselves.', DRIVER: 'A driver is hired through the app.' }[tx.transport_mode]}</p>
+    ${tx.handover.confirmed_at ? html`<div class="notice ok small">Handed over with the buyer's code, ${fmtDate(tx.handover.confirmed_at)}.</div>` : tx.handover.note ? html`<div class="notice small">Handed over without the buyer's code. Reason: ${tx.handover.note}</div>` : ''}
     ${j ? html`<dl class="kv"><dt>Job</dt><dd>${j.id} - ${pill([j.status, j.status === 'ACCEPTED' || j.status === 'COMPLETED' ? 'green' : 'gold'])}</dd><dt>Offered wage</dt><dd>${rwf(j.wage_rwf)}</dd>
       ${j.agreed_wage_rwf != null ? html`<dt>Agreed wage</dt><dd>${rwf(j.agreed_wage_rwf)}</dd>` : ''}<dt>Contact via</dt><dd>${j.contact_method}</dd><dt>Stage</dt><dd>${j.stage.replace('_', ' ').toLowerCase()}</dd>
       ${j.vehicle_pref ? html`<dt>Vehicle</dt><dd>${j.vehicle_pref}</dd>` : ''}${j.notes ? html`<dt>Notes</dt><dd>${j.notes}</dd>` : ''}</dl>
@@ -270,7 +272,12 @@ const dealActions = {
   record_arrival_quality: (id) => qualitySheet(id, 'ARRIVAL'),
   waive_quality: (id) => formSheet({ title: 'Accept out-of-range milk?', danger: true, submitLabel: 'Accept and allow delivery', intro: 'The reading is outside the range you agreed. Only continue if you decide to accept this milk. Your decision is recorded.',
     fields: [{ name: 'note', label: 'Why are you accepting it?', type: 'text', required: true }], onSubmit: (v) => post(`/transactions/${id}/quality/waive`, v) }),
-  mark_arrived: (id) => confirmSheet('Milk has arrived?', 'The buyer will be asked to check the milk and decide.', 'Yes, arrived', () => post(`/transactions/${id}/arrived`)),
+  mark_arrived: (id, el) => (el.dataset.code ? formSheet({
+    title: 'Milk has arrived?', submitLabel: 'Yes, arrived', intro: 'Ask the buyer for the four numbers on their deal page. They prove that you handed over the milk.',
+    fields: [{ name: 'code', label: "Buyer's four numbers", type: 'text', inputmode: 'numeric', maxlength: 4, autocomplete: 'off' },
+      { name: 'no_code_reason', label: 'No code? Write why', type: 'text', maxlength: 200, placeholder: 'e.g. The buyer has no phone today', hint: 'The buyer sees this reason, and it stays in the history.' }],
+    onSubmit: (v) => post(`/transactions/${id}/arrived`, v.code ? { code: v.code } : { no_code_reason: v.no_code_reason }),
+  }) : confirmSheet('Milk has arrived?', 'The buyer will be asked to check the milk and decide.', 'Yes, arrived', () => post(`/transactions/${id}/arrived`))),
   decide: (id, el) => formSheet({
     title: 'Your decision', submitLabel: 'Save decision', intro: 'Accepting starts payment tracking. Rejecting opens a dispute where both sides can add evidence.',
     fields: [{ name: 'decision', label: 'Decision', type: 'select', options: [{ value: 'accept', label: 'Accept the milk' }, { value: 'reject', label: 'Reject the milk' }] },

@@ -1,5 +1,6 @@
 // Alerts on this phone: a loud sound and a phone notification when something new happens (a booking, a payment,
-// a dispute...), while AmataShield is open in the browser (also in a background tab). The browser asks the user's
+// a dispute...). While AmataShield is open it asks the server every 20 seconds; since 1.7 the phone's own push service also
+// brings alerts when AmataShield is closed. The browser asks the user's
 // permission first; the sound only starts after the user has tapped a button once (browsers require that).
 // Emails cover the time when the site is closed (see backend/services/mailer.py).
 import { api } from './api.js';
@@ -43,9 +44,34 @@ export async function enableAlerts() {
   const result = await Notification.requestPermission();
   if (result === 'granted') {
     const r = await registration();
+    await phoneOn();
     show(r, { id: 0, message: 'Alerts are on. You will hear this sound when something new happens.', link: '#/notifications' });
   }
   return result;
+}
+
+// ---- alerts when AmataShield is closed (Web Push). The phone keeps its key; the push service sees no words. ----
+const plain = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+export async function phoneOn() {
+  try {
+    await registration();
+    const r = await navigator.serviceWorker.ready;
+    if (!r.pushManager) return false;
+    const { key } = await api.post('/push/key');
+    let sub = await r.pushManager.getSubscription();
+    if (sub && sub.options.applicationServerKey && plain(sub.options.applicationServerKey) !== key) { await sub.unsubscribe(); sub = null; }   // the server's database was new
+    sub = sub || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+    await api.post('/push/on', { endpoint: sub.endpoint, p256dh: plain(sub.getKey('p256dh')), auth: plain(sub.getKey('auth')) });
+    return true;
+  } catch { return false; }      // no push service on this browser: alerts still work while the site is open
+}
+export async function phoneOff() {
+  try {
+    const r = await navigator.serviceWorker.getRegistration('/');
+    const sub = r && r.pushManager && await r.pushManager.getSubscription();
+    if (sub) { await api.post('/push/off', { endpoint: sub.endpoint }); await sub.unsubscribe(); }
+  } catch { /* logging out must always work */ }
 }
 
 function show(r, n) {
@@ -61,7 +87,7 @@ function show(r, n) {
 // Polls for new notifications. The first answer only sets the starting point (no sound for old notifications).
 export function startAlerts(setBell) {
   if (timer) return;
-  if (permission() === 'granted') registration();
+  if (permission() === 'granted') phoneOn();
   const stored = get(LS_LAST);
   let last = stored === null ? null : Number(stored);
   const tick = async () => {

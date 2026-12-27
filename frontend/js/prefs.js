@@ -1,6 +1,7 @@
 // Language and theme preferences. Stored in the browser (localStorage) so they work before login, and saved on
 // the account (Settings) so they follow the user to another phone. These are not cookies.
 import { translateTree, startTranslator } from './i18n.js';
+import './install.js';       // the "Download the app" buttons, on every page
 
 const LS_LANG = 'as_ui_lang', LS_THEME = 'as_theme';
 const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };

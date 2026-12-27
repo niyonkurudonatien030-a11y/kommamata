@@ -93,6 +93,26 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 | POST | `/api/users/me/photo` | `upload_photo` |  |
 | PATCH | `/api/users/me/settings` | `settings` |  |
 
+## posts
+
+| Method | Path | Handler | Note |
+|---|---|---|---|
+| DELETE | `/api/comments/<cid>` | `delete_comment` | The writer deletes a comment; the author of the post can also remove comments under it. |
+| POST | `/api/comments/<cid>/hide` | `hide_comment` |  |
+| POST | `/api/comments/<cid>/report` | `report_comment` |  |
+| GET | `/api/posts` | `feed` |  |
+| POST | `/api/posts` | `create` |  |
+| GET | `/api/posts/<pid>` | `one` | One post (shared link). Visitors get the public version. |
+| DELETE | `/api/posts/<pid>` | `delete` |  |
+| GET | `/api/posts/<pid>/comments` | `comments` | Comments, oldest first, each with its answers. Members only. |
+| POST | `/api/posts/<pid>/comments` | `add_comment` | Comment on a post, or answer a comment (answer_to). The author of the post or comment gets an alert. |
+| POST | `/api/posts/<pid>/hide` | `hide` |  |
+| POST | `/api/posts/<pid>/like` | `like` |  |
+| GET | `/api/posts/<pid>/photo` | `photo` | Public, like the posts: only photos of visible posts by active accounts. |
+| POST | `/api/posts/<pid>/report` | `report` |  |
+| GET | `/api/public/home` | `public_home` | Hot deals and community highlights for visitors. Deals show no names, phones or exact places: only the |
+| GET | `/api/public/posts` | `public_feed` | The same feed for visitors without an account: no full names, no profile links. |
+
 ## dashboard
 
 | Method | Path | Handler | Note |
@@ -128,7 +148,7 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 | GET | `/api/routing/status` | `routing_status` |  |
 | GET | `/api/transactions` | `list_transactions` |  |
 | GET | `/api/transactions/<pid>` | `get_transaction` |  |
-| POST | `/api/transactions/<pid>/arrived` | `arrived` |  |
+| POST | `/api/transactions/<pid>/arrived` | `arrived` | Milk arrived: with the buyer's four-number code, or with the reason why there is no code. |
 | POST | `/api/transactions/<pid>/cancel` | `cancel` |  |
 | POST | `/api/transactions/<pid>/confirm` | `confirm` |  |
 | POST | `/api/transactions/<pid>/decision` | `decision` |  |
@@ -160,6 +180,11 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 | GET | `/api/listings/<pid>` | `get_listing` |  |
 | POST | `/api/listings/<pid>/book` | `book` |  |
 | POST | `/api/listings/<pid>/cancel` | `cancel_listing` |  |
+| POST | `/api/listings/<pid>/save` | `save_listing` | Save a listing, or remove it if it was saved. |
+| GET | `/api/listings/for-you` | `for_you` | Up to three open listings that fit this person, each with the reasons. |
+| GET | `/api/milk-alerts` | `my_alerts` |  |
+| POST | `/api/milk-alerts` | `add_alert` | Tell me when a new listing fits: type, district, price and litres. |
+| DELETE | `/api/milk-alerts/<int:aid>` | `remove_alert` |  |
 
 ## payments
 
@@ -183,21 +208,6 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 | POST | `/api/subscriptions` | `request_subscription` |  |
 | GET | `/api/subscriptions/mine` | `mine` |  |
 
-## posts
-
-| Method | Path | Handler | Note |
-|---|---|---|---|
-| GET | `/api/posts` | `feed` |  |
-| POST | `/api/posts` | `create` |  |
-| GET | `/api/posts/<pid>` | `one` | One post (shared link). Visitors get the public version. |
-| DELETE | `/api/posts/<pid>` | `delete` |  |
-| POST | `/api/posts/<pid>/hide` | `hide` |  |
-| POST | `/api/posts/<pid>/like` | `like` |  |
-| GET | `/api/posts/<pid>/photo` | `photo` | Public, like the posts: only photos of visible posts by active accounts. |
-| POST | `/api/posts/<pid>/report` | `report` |  |
-| GET | `/api/public/home` | `public_home` | Hot deals and community highlights for visitors. Deals show no names, phones or exact places: only the |
-| GET | `/api/public/posts` | `public_feed` | The same feed for visitors without an account: no full names, no profile links. |
-
 ## public_config
 
 | Method | Path | Handler | Note |
@@ -210,12 +220,29 @@ Every POST/PATCH/DELETE must send the header `X-Requested-With: AmataShield`. Er
 |---|---|---|---|
 | GET | `/api/public/site-info` | `public_site_info` | Business and legal details for the Privacy Policy page; empty fields are sent as empty text. |
 
+## safety
+
+| Method | Path | Handler | Note |
+|---|---|---|---|
+| POST | `/api/push/key` | `push_key` | The server's public key, which the phone needs to accept its alerts (made at the first call). |
+| POST | `/api/push/off` | `push_off` |  |
+| POST | `/api/push/on` | `push_on` |  |
+| POST | `/api/users/<pid>/block` | `block` |  |
+| DELETE | `/api/users/<pid>/block` | `unblock` |  |
+| GET | `/api/users/me/blocked` | `blocked` |  |
+| GET | `/api/users/me/devices` | `my_devices` | Logins used in the last 8 days and not signed out (a login ends by itself after 7 days without use). |
+| POST | `/api/users/me/devices/sign-out` | `sign_out_devices` | Sign out one device (id), or every device except this one. |
+| GET | `/api/users/me/export.json` | `export_me` | Everything the person gave to AmataShield, in one file. Other people's names, phones and words are left out. |
+| POST | `/api/users/me/protect` | `protect` | For an account that somebody else used. See services/devices.py for what it does. |
+
 ## staff
 
 | Method | Path | Handler | Note |
 |---|---|---|---|
 | GET | `/api/staff/appeals` | `appeals` |  |
 | POST | `/api/staff/appeals/<pid>/decide` | `decide_appeal` |  |
+| GET | `/api/staff/bans` | `bans` |  |
+| POST | `/api/staff/bans/<pid>/sign` | `sign_ban` | The second person signs the permanent ban, or refuses it (then it becomes an ordinary suspension). |
 | GET | `/api/staff/docs` | `docs` |  |
 | GET | `/api/staff/docs/<pid>/file` | `doc_file` |  |
 | POST | `/api/staff/docs/<pid>/review` | `review_doc` |  |

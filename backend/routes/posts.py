@@ -15,6 +15,7 @@ from .. import audit
 from ..common import ApiError, field, iso, new_public_id
 from ..database import get_db
 from ..security import login_required
+from ..services import blocks
 from ..services.notifier import notify, notify_staff
 from ..staff import can
 
@@ -46,6 +47,7 @@ def clean_photo(data: bytes) -> bytes:
 def _post_json(db, r, me=None, public=False):
     likes = db.execute("SELECT COUNT(*) FROM post_likes WHERE post_id=?", (r["id"],)).fetchone()[0]
     d = {"id": r["public_id"], "kind": r["kind"], "title": r["title"], "body": r["body"], "created_at": r["created_at"],
+         "comments": db.execute("SELECT COUNT(*) FROM post_comments WHERE post_id=? AND status='VISIBLE'", (r["id"],)).fetchone()[0],
          "likes": likes, "has_photo": bool(r["photo_filename"]),
          "author": {"name": r["full_name"].split(" ")[0] if public else r["full_name"], "role": r["role"],
                     "district": r["district"], "verified": bool(r["is_verified"])}}
@@ -61,13 +63,16 @@ FEED_SQL = ("SELECT p.*, u.full_name, u.role, u.district, u.is_verified, u.publi
             "JOIN users u ON u.id=p.author_id WHERE p.status='VISIBLE' AND u.account_status='active'")
 
 
-def _feed_rows(db, kind=None, before=None, limit=20):
+def _feed_rows(db, kind=None, before=None, limit=20, viewer=None):
     if kind and kind not in KINDS:
         raise ApiError("Unknown kind", 422)
     sql, args = FEED_SQL, []
     if kind:
         sql += " AND p.kind=?"
         args.append(kind)
+    if viewer:                                           # 1.7: people who blocked each other do not see each other's posts
+        sql += (" AND p.author_id NOT IN (SELECT blocked_id FROM blocks WHERE user_id=? UNION SELECT user_id FROM blocks WHERE blocked_id=?)")
+        args += [viewer["id"]] * 2
     if before:                                           # public id of the last post already shown
         sql += " AND p.id < (SELECT id FROM posts WHERE public_id=?)"
         args.append(before)
@@ -94,6 +99,8 @@ def _get(db, pid, any_status=False):
     r = db.execute(FEED_SQL.replace("WHERE p.status='VISIBLE' AND", "WHERE") + " AND p.public_id=?", (pid,)).fetchone()
     if not r or (r["status"] != "VISIBLE" and not any_status):
         raise ApiError("Post not found", 404)
+    if g.get("user") and blocks.between(db, r["author_id"], g.user["id"]):
+        raise ApiError("Post not found", 404)
     return r
 
 
@@ -101,7 +108,7 @@ def _get(db, pid, any_status=False):
 @login_required()
 def feed():
     db = get_db()
-    rows = _feed_rows(db, request.args.get("kind") or None, request.args.get("before") or None)
+    rows = _feed_rows(db, request.args.get("kind") or None, request.args.get("before") or None, viewer=g.user)
     from ..services import tips
     t = tips.tip_of_day()
     return jsonify({"posts": [_post_json(db, r, g.user) for r in rows], "next": rows[-1]["public_id"] if len(rows) == 20 else None,
@@ -195,6 +202,7 @@ def delete(pid):
     _remove_photo(r)
     db.execute("UPDATE posts SET status='DELETED', body='', title=NULL, photo_filename=NULL, updated_at=? WHERE id=?", (iso(), r["id"]))
     db.execute("DELETE FROM post_likes WHERE post_id=?", (r["id"],))
+    db.execute("UPDATE post_comments SET status='DELETED', body='' WHERE post_id=?", (r["id"],))
     return jsonify({"ok": True})
 
 
@@ -229,6 +237,113 @@ def hide(pid):
     audit.log(db, "POST_HIDDEN", u["id"], None, {"post": pid, "reason": reason})
     notify(db, r["author_id"], f"Your community post was hidden by AmataShield staff. Reason: {reason}. "
                                "See the Code of Conduct; you can reply through Help > Feedback.", "/legal.html#conduct")
+    return jsonify({"ok": True})
+
+
+# =============================== comments (1.7) ===============================
+COMMENTS_PER_DAY = 30
+COMMENT_SQL = ("SELECT c.*, u.full_name, u.role, u.district, u.is_verified, u.public_id author_pid FROM post_comments c "
+               "JOIN users u ON u.id=c.author_id WHERE c.status='VISIBLE' AND u.account_status='active'")
+
+
+def _comment_json(r, me, post):
+    mine = r["author_id"] == me["id"]
+    return {"id": r["public_id"], "body": r["body"], "created_at": r["created_at"], "mine": mine,
+            "can_delete": mine or post["author_id"] == me["id"],
+            "author": {"id": r["author_pid"], "name": r["full_name"], "role": r["role"], "verified": bool(r["is_verified"])}}
+
+
+@bp.get("/posts/<pid>/comments")
+@login_required()
+def comments(pid):
+    """Comments, oldest first, each with its answers. Members only."""
+    db, me = get_db(), g.user
+    post = _get(db, pid)
+    hidden = blocks.hidden_ids(db, me["id"])
+    rows = [r for r in db.execute(COMMENT_SQL + " AND c.post_id=? ORDER BY c.id LIMIT 500", (post["id"],)) if r["author_id"] not in hidden]
+    top = {r["id"]: {**_comment_json(r, me, post), "answers": []} for r in rows if r["parent_id"] is None}
+    for r in rows:
+        if r["parent_id"] in top:
+            top[r["parent_id"]]["answers"].append(_comment_json(r, me, post))
+    return jsonify(list(top.values()))
+
+
+def _comment(db, cid):
+    r = db.execute(COMMENT_SQL + " AND c.public_id=?", (cid,)).fetchone()
+    if not r or blocks.between(db, r["author_id"], g.user["id"]):
+        raise ApiError("Comment not found", 404)
+    return r
+
+
+@bp.post("/posts/<pid>/comments")
+@login_required()
+def add_comment(pid):
+    """Comment on a post, or answer a comment (answer_to). The author of the post or comment gets an alert."""
+    db, u, d = get_db(), g.user, request.get_json(silent=True) or {}
+    if u["role"] == "admin":
+        raise ApiError("Staff accounts do not post in the community", 409)
+    post = _get(db, pid)
+    body = field(d, "body", maxlen=600)
+    parent = None
+    if d.get("answer_to"):
+        parent = _comment(db, field(d, "answer_to", maxlen=20))
+        if parent["post_id"] != post["id"]:
+            raise ApiError("Comment not found", 404)
+    n = db.execute("SELECT COUNT(*) FROM post_comments WHERE author_id=? AND substr(created_at,1,10)=?", (u["id"], iso()[:10])).fetchone()[0]
+    if n >= COMMENTS_PER_DAY:
+        raise ApiError(f"You can write up to {COMMENTS_PER_DAY} comments a day. Come back tomorrow.", 429)
+    cid = new_public_id("C")
+    db.execute("INSERT INTO post_comments (public_id, post_id, parent_id, author_id, body, created_at) VALUES (?,?,?,?,?,?)",
+               (cid, post["id"], (parent["parent_id"] or parent["id"]) if parent else None, u["id"], body, iso()))
+    if parent and parent["author_id"] != u["id"]:
+        notify(db, parent["author_id"], f"{u['full_name']} answered your comment in the Inka corner.", f"#/community/{pid}", email=False)
+    if post["author_id"] != u["id"] and not (parent and parent["author_id"] == post["author_id"]):
+        notify(db, post["author_id"], f"{u['full_name']} commented on your post in the Inka corner.", f"#/community/{pid}", email=False)
+    return jsonify({"id": cid}), 201
+
+
+@bp.delete("/comments/<cid>")
+@login_required()
+def delete_comment(cid):
+    """The writer deletes a comment; the author of the post can also remove comments under it."""
+    db, u = get_db(), g.user
+    r = _comment(db, cid)
+    if u["id"] != r["author_id"] and not db.execute("SELECT 1 FROM posts WHERE id=? AND author_id=?", (r["post_id"], u["id"])).fetchone():
+        raise ApiError("You can delete only your own comments", 403)
+    db.execute("UPDATE post_comments SET status='DELETED', body='' WHERE id=? OR parent_id=?", (r["id"], r["id"]))
+    return jsonify({"ok": True})
+
+
+@bp.post("/comments/<cid>/report")
+@login_required()
+def report_comment(cid):
+    db, u, d = get_db(), g.user, request.get_json(silent=True) or {}
+    r = _comment(db, cid)
+    if r["author_id"] == u["id"]:
+        raise ApiError("You cannot report your own comment", 409)
+    category = field(d, "category", choices=("harassment", "scam", "fake_user", "other"))
+    text = field(d, "description", maxlen=1000)
+    post = db.execute("SELECT public_id FROM posts WHERE id=?", (r["post_id"],)).fetchone()["public_id"]
+    rid = new_public_id("R")
+    db.execute("INSERT INTO reports (public_id, reporter_id, target_user_id, post_id, category, description, created_at) VALUES (?,?,?,?,?,?,?)",
+               (rid, u["id"], r["author_id"], r["post_id"], category, f"[Comment {cid} on post {post}: \"{r['body'][:300]}\"] {text}", iso()))
+    urgent = category in ("scam", "harassment")
+    notify_staff(db, "reports.view", ("URGENT - review today: " if urgent else "") + f"Comment {cid} reported ({category}).", f"#/community/{post}")
+    return jsonify({"id": rid, "message": "Thank you for telling us. We confirm every report within 72 hours and look at "
+                    "scams and threats first."}), 201
+
+
+@bp.post("/comments/<cid>/hide")
+@login_required("admin")
+def hide_comment(cid):
+    db, u = get_db(), g.user
+    if not can(u, "moderate.warn"):
+        raise ApiError("Your staff role cannot hide comments", 403)
+    r = _comment(db, cid)
+    reason = field(request.get_json(silent=True) or {}, "reason", maxlen=300)
+    db.execute("UPDATE post_comments SET status='HIDDEN' WHERE id=?", (r["id"],))
+    audit.log(db, "COMMENT_HIDDEN", u["id"], None, {"comment": cid, "reason": reason})
+    notify(db, r["author_id"], f"Your comment was hidden by AmataShield staff. Reason: {reason}. See the Code of Conduct.", "/legal.html#conduct")
     return jsonify({"ok": True})
 
 

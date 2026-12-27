@@ -132,9 +132,10 @@ def waive(pid):
 @bp.post("/transactions/<pid>/arrived")
 @login_required()
 def arrived(pid):
-    db = get_db()
+    """Milk arrived: with the buyer's four-number code, or with the reason why there is no code."""
+    db, d = get_db(), json_body()
     tx, rel = T.require_access(db, pid, g.user)
-    W.mark_arrived(db, tx, rel, g.user)
+    W.mark_arrived(db, tx, rel, g.user, field(d, "code", required=False, maxlen=8), field(d, "no_code_reason", required=False, maxlen=200))
     return tx_response(db, pid)
 
 

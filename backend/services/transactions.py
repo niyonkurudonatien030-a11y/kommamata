@@ -117,6 +117,9 @@ def book(db, listing_pid, user, litres, delivery_at=None):
         raise ApiError("Listing not found", 404)
     if lst["owner_id"] == user["id"]:
         raise ApiError("You cannot book your own listing", 409)
+    from .blocks import between
+    if between(db, lst["owner_id"], user["id"]):
+        raise ApiError("Listing not found", 404)
     if lst["status"] != "OPEN":
         raise ApiError("This listing is fully booked or closed", 409)
     if lst["available_until"] and parse_iso(lst["available_until"]) < now():
@@ -152,7 +155,7 @@ def book(db, listing_pid, user, litres, delivery_at=None):
     audit.log(db, "TX_REQUESTED", user["id"], cur.lastrowid,
               {"litres": litres, "price_per_litre": lst["price_per_litre"], "hold_seconds": hold})
     notify(db, lst["owner_id"], f"New booking {pid}: {litres:g} L. Confirm within {hold_text(hold)}.",
-           f"#/transaction/{pid}")
+           f"#/transaction/{pid}", ttl=hold)
     return pid
 
 
@@ -383,6 +386,9 @@ def detail(db, tx, user, rel):
         "payments": payments_list(db, tx["id"], user), "disputes": disputes_brief(db, tx["id"]),
         "ai": ai_list(db, tx["id"]), "timeline": timeline(db, tx["id"]),
         "job": None, "trip": None,
+        "handover": {"needed": bool(tx["handover_code"]), "confirmed_at": tx["handover_confirmed_at"], "note": tx["handover_note"],
+                     # only the buyer ever sees the four numbers, and only while the milk is on its way
+                     "code": tx["handover_code"] if rel["buyer"] and tx["status"] == "IN_TRANSIT" else None},
     }
     from . import chat as C
     if C.can_read(rel):

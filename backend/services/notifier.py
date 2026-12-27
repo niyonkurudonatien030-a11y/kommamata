@@ -1,7 +1,7 @@
 """Notifications: always in the app (bell, sound and phone alert while the site is open); also by automatic email
 when the user has a confirmed email and email is set up (see services/mailer.py). SMS is not used in the pilot."""
 from ..common import iso
-from . import mailer
+from . import mailer, push
 
 
 def _subject(message):
@@ -9,11 +9,12 @@ def _subject(message):
     return "AmataShield: " + (first[:70] + "..." if len(first) > 70 else first)
 
 
-def notify(db, user_id, message, link=None, email=True):
+def notify(db, user_id, message, link=None, email=True, ttl=None):
     if not user_id:
         return
-    db.execute("INSERT INTO notifications (user_id, message, link, created_at) VALUES (?,?,?,?)",
-               (user_id, message, link, iso()))
+    cur = db.execute("INSERT INTO notifications (user_id, message, link, created_at) VALUES (?,?,?,?)",
+                     (user_id, message, link, iso()))
+    push.queue(user_id, cur.lastrowid, message, link, ttl)      # 1.7: also on phones where AmataShield is closed
     if email:
         u = db.execute("SELECT email, email_verified, notify_email, account_status, role FROM users WHERE id=?", (user_id,)).fetchone()
         staff_ok = u is not None and u["role"] == "admin" and u["email"]          # staff emails are set by the owner

@@ -9,9 +9,9 @@ from .common import ApiError
 from .config import load_config
 from .database import close_db, get_db, init_db
 from .security import check_csrf, load_user
-from .services import mailer
+from .services import mailer, push
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 
 
 def mailer_ready(c):
@@ -79,7 +79,7 @@ def bootstrap_admin_phone(cfg):
         con.close()
 
 
-STAFF_SETUP = {"status": "not set: add STAFF_OWNER_USERNAME and STAFF_OWNER_PASSWORD in Render > Environment"}
+STAFF_SETUP = {"status": "not set: add STAFF_OWNER_USERNAME and STAFF_OWNER_PASSWORD in the server settings"}
 
 
 def bootstrap_owner(cfg):
@@ -130,7 +130,7 @@ def create_app(overrides=None):
     Path(cfg["POSTS_DIR"]).mkdir(parents=True, exist_ok=True)
     init_db(cfg["DATABASE_PATH"], cfg["SCHEMA_PATH"])
     load_sample_if_empty(cfg)
-    STAFF_SETUP["status"] = "not set: add STAFF_OWNER_USERNAME and STAFF_OWNER_PASSWORD in Render > Environment"
+    STAFF_SETUP["status"] = "not set: add STAFF_OWNER_USERNAME and STAFF_OWNER_PASSWORD in the server settings"
     bootstrap_owner(cfg)
     bootstrap_admin_phone(cfg)
     if cfg.get("ON_RENDER") and not cfg.get("STORAGE_PERSISTENT"):
@@ -143,9 +143,9 @@ def create_app(overrides=None):
     app.teardown_appcontext(close_db)
 
     from .routes import (account, admin, ai, assistant, auth, chat, community, dashboard, disputes, kb, listings, payments,
-                         posts, staff, subscriptions, transactions)
+                         posts, safety, staff, subscriptions, transactions)
     for module in (auth, account, listings, transactions, payments, disputes, ai, dashboard, admin, staff, community,
-                   subscriptions, assistant, kb, chat, posts):
+                   subscriptions, assistant, kb, chat, posts, safety):
         app.register_blueprint(module.bp)
 
     @app.before_request
@@ -166,6 +166,8 @@ def create_app(overrides=None):
         if db is not None and db.in_transaction:
             db.execute("COMMIT" if committed else "ROLLBACK")
         mailer.flush(committed)
+        if db is not None:
+            push.flush(db, committed)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"   # Google sign-in needs the origin

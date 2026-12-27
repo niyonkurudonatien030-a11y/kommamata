@@ -10,7 +10,7 @@ class Fixture(BaseCase):
         tx = self.agreed_deal(farmer, buyer, litres=20)
         farmer.post(f"/api/transactions/{tx}/transport/self")
         farmer.post(f"/api/transactions/{tx}/quality", {"stage": "PICKUP", "evidence_id": self.photo(farmer, tx), "reading_sg": 1.03})
-        farmer.post(f"/api/transactions/{tx}/arrived")
+        farmer.post(f"/api/transactions/{tx}/arrived", {"no_code_reason": "Buyer has no phone today"})
         buyer.post(f"/api/transactions/{tx}/quality", {"stage": "ARRIVAL", "evidence_id": self.photo(buyer, tx), "reading_sg": 1.03})
         r = buyer.post(f"/api/transactions/{tx}/decision", {"decision": "accept"})
         self.assertEqual(r.get_json()["status"], "ACCEPTED", r.get_json())

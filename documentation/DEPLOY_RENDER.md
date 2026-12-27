@@ -1,5 +1,16 @@
 # Deploying AmataShield on Render (with GitHub)
 
+## Upgrading to 1.7.0 (alerts on a closed phone, handover code, protection)
+1. Make a backup first if you have real data: `python scripts/backup.py`.
+2. Push the new files. Render installs `cryptography` by itself; the database adds its new tables and columns by itself.
+3. Set `CONTACT_EMAIL` (iPhones may refuse alerts without a real contact address).
+4. `/api/health` must show `"version": "1.7.0"`. Then test one alert: turn alerts on, close the page, and book from another phone.
+
+People stay logged in. Deals already on the way have no handover code and finish as before.
+On a free plan the database is erased at each restart, and with it the alert keys: phones connect again when the person opens
+AmataShield. To keep the same key, set `VAPID_PRIVATE_KEY`. iPhones need AmataShield on the Home Screen (iOS 16.4 or later).
+For the Android APK, turn on **notification delegation** in PWABuilder and build it again.
+
 ## Upgrading to 1.6.0 (Inka corner, hot deals, daily tips)
 Push the new files. Render installs the new dependency **Pillow** by itself (`pip install -r requirements.txt`); the
 database adds the new tables and columns by itself. No new variables. `/api/health` must show `"version": "1.6.0"`.

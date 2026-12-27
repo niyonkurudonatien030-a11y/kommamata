@@ -53,7 +53,7 @@ class ContractTests(BaseCase):
         for text in src.values():
             used |= set(re.findall(r'data-act="(\w+)"', text))
         handlers = set()
-        for name in ("deal.js", "misc.js", "account.js", "staffui.js", "analytics.js", "community.js"):
+        for name in ("deal.js", "misc.js", "account.js", "staffui.js", "analytics.js", "community.js", "safety.js"):
             block = src[name].split("export const actions = {", 1)[1]
             handlers |= set(re.findall(r"^  (\w+):", block, flags=re.M))
         app_block = re.search(r"const ACTIONS = \{(.*?)\};", src["app.js"], flags=re.S).group(1)

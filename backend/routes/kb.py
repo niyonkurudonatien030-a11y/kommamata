@@ -136,7 +136,7 @@ def email_test():
     db, d = get_db(), json_body()
     to = check_email(field(d, "to", maxlen=120))
     if not mailer.enabled():
-        raise ApiError("Email is not configured. Set BREVO_API_KEY and MAIL_FROM in Render > Environment.", 409)
+        raise ApiError("Email is not configured. Set BREVO_API_KEY and MAIL_FROM in the server settings.", 409)
     mailer.queue(to, "AmataShield test email", "This is a test. Automatic email from AmataShield works.\n"
                  f"Sent at {iso()} by {g.user['full_name']}.", "#/staff/email")
     audit.log(db, "EMAIL_TEST_QUEUED", g.user["id"], None, {"to": to})

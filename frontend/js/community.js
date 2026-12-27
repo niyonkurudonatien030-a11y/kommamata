@@ -1,7 +1,7 @@
 // App screen for the community corner "Inka" (1.6): read, post, like, report; staff can hide posts.
 import { api } from './api.js';
 import { S } from './state.js';
-import { formSheet, confirmSheet, html, icon, setHtml, toast } from './ui.js';
+import { ROLE_LABEL, fmtDate, formSheet, confirmSheet, html, icon, setHtml, toast } from './ui.js';
 import { KINDS, postCard, tipCard } from './postcard.js';
 
 const st = { kind: '', posts: [], next: null, tip: null };
@@ -27,11 +27,19 @@ async function load(more = false) {
   st.next = d.next; st.tip = d.tip;
 }
 
+const comment = (c, pid, answer = false) => html`<div class="comment ${answer ? 'answer' : ''}"><div><a class="plain" href="#/user/${c.author.id}"><b>${c.author.name}</b></a> ${c.author.verified ? html`<span class="pill green">Verified</span>` : ''} <span class="muted small">${ROLE_LABEL[c.author.role] || ''} - ${fmtDate(c.created_at)}</span></div>
+  <p class="post-body">${c.body}</p><div class="links">
+  ${isStaff() ? html`<button data-act="hideComment" data-id="${c.id}">Hide</button>` : html`<button data-act="writeComment" data-post="${pid}" data-to="${c.id}" data-name="${c.author.name}">Answer</button>`}
+  ${c.can_delete ? html`<button data-act="deleteComment" data-id="${c.id}">Delete</button>` : ''}${!c.mine && !isStaff() ? html`<button data-act="reportComment" data-id="${c.id}">Report</button>` : ''}</div></div>`;
+
 export async function communityView(main, pid) {
   mainEl = main;
   if (pid) {
-    const p = await api.get('/posts/' + pid);
-    setHtml(main, html`<a href="#/community" class="small">&larr; Inka corner</a>${postCard(p, { staff: isStaff() })}`);
+    const [p, list] = await Promise.all([api.get('/posts/' + pid), api.get(`/posts/${pid}/comments`)]);
+    setHtml(main, html`<a href="#/community" class="small">&larr; Inka corner</a>${postCard(p, { staff: isStaff() })}
+      <div class="card"><h3>${icon('chat')} Comments</h3>
+        ${list.length ? list.map((c) => html`${comment(c, pid)}${c.answers.map((a) => comment(a, pid, true))}`) : html`<div class="empty">No comments yet. Be the first to answer.</div>`}
+        ${isStaff() ? '' : html`<button class="btn gold block mt12" data-act="writeComment" data-post="${pid}">Write a comment</button>`}</div>`);
     return;
   }
   await load();
@@ -61,6 +69,20 @@ function openComposer() {
   });
 }
 
+function reportForm(title, send) {
+  formSheet({
+    title, submitLabel: 'Send report',
+    intro: 'Tell us what is wrong. We confirm every report within 72 hours and look at scams and threats first.',
+    fields: [
+      { name: 'category', label: 'Reason', type: 'select', required: true, options: [
+        { value: 'harassment', label: 'Insults, threats or harassment' }, { value: 'scam', label: 'Scam or fraud' },
+        { value: 'fake_user', label: 'Pretends to be someone else' }, { value: 'other', label: 'Something else (false news, private data, indecent)' }] },
+      { name: 'description', label: 'What happened?', type: 'textarea', required: true, maxlength: 1000 },
+    ],
+    onSubmit: async (v) => { const r = await send(v); toast(r.message); },
+  });
+}
+
 export const actions = {
   newPost: () => openComposer(),
   postKind: async (el) => { st.kind = el.dataset.v; await load(); draw(); },
@@ -73,17 +95,17 @@ export const actions = {
   deletePost: (el) => confirmSheet('Delete this post?', 'It disappears for everyone. This cannot be undone.', 'Delete', async () => {
     await api.del('/posts/' + el.dataset.id); toast('Deleted'); el.closest('[data-post]').remove();
   }, true),
-  reportPost: (el) => formSheet({
-    title: 'Report this post', submitLabel: 'Send report',
-    intro: 'Tell us what is wrong. We confirm every report within 72 hours and look at scams and threats first.',
-    fields: [
-      { name: 'category', label: 'Reason', type: 'select', required: true, options: [
-        { value: 'harassment', label: 'Insults, threats or harassment' }, { value: 'scam', label: 'Scam or fraud' },
-        { value: 'fake_user', label: 'Pretends to be someone else' }, { value: 'other', label: 'Something else (false news, private data, indecent)' }] },
-      { name: 'description', label: 'What happened?', type: 'textarea', required: true, maxlength: 1000 },
-    ],
-    onSubmit: async (v) => { const r = await api.post(`/posts/${el.dataset.id}/report`, v); toast(r.message); },
+  writeComment: (el) => formSheet({
+    title: el.dataset.to ? `Answer ${el.dataset.name}` : 'Write a comment', submitLabel: 'Send',
+    intro: 'Members can read it. Do not write phone numbers, money details or insults.',
+    fields: [{ name: 'body', label: 'Your words', type: 'textarea', required: true, maxlength: 600 }],
+    onSubmit: async (v) => { await api.post(`/posts/${el.dataset.post}/comments`, { body: v.body, ...(el.dataset.to ? { answer_to: el.dataset.to } : {}) }); toast('Sent'); S.rerender(); },
   }),
+  deleteComment: (el) => confirmSheet('Delete this comment?', 'Its answers disappear too.', 'Delete', async () => { await api.del('/comments/' + el.dataset.id); toast('Deleted'); S.rerender(); }, true),
+  reportComment: (el) => reportForm('Report this comment', (v) => api.post(`/comments/${el.dataset.id}/report`, v)),
+  hideComment: (el) => formSheet({ title: 'Hide this comment', submitLabel: 'Hide', danger: true, fields: [{ name: 'reason', label: 'Reason (shown to the author)', type: 'textarea', required: true, maxlength: 300 }],
+    onSubmit: async (v) => { await api.post(`/comments/${el.dataset.id}/hide`, v); toast('Comment hidden'); S.rerender(); } }),
+  reportPost: (el) => reportForm('Report this post', (v) => api.post(`/posts/${el.dataset.id}/report`, v)),
   hidePost: (el) => formSheet({
     title: 'Hide this post', submitLabel: 'Hide', danger: true,
     intro: 'The post disappears for everyone and the author is told the reason. This is recorded in the audit history.',

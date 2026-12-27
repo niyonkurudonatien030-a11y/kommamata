@@ -20,7 +20,7 @@ export function staffTabs() {
 export async function consoleView(main) {
   if (S.user.must_change_password) return go('#/settings');
   const o = await api.get('/staff/overview');
-  const LINKS = { phone_changes: '#/staff/resets', unanswered_questions: '#/staff/kb', emails_failed: '#/staff/email', users: '#/staff/users', suspended_or_banned: '#/staff/users?status=suspended', documents_to_review: '#/staff/docs', password_resets: '#/staff/resets', open_reports: '#/staff/reports', open_appeals: '#/staff/appeals', new_feedback: '#/staff/feedback', subscription_proofs: '#/staff/subs', deals: '#/deals', open_disputes: '#/disputes' };
+  const LINKS = { phone_changes: '#/staff/resets', unanswered_questions: '#/staff/kb', emails_failed: '#/staff/email', users: '#/staff/users', suspended_or_banned: '#/staff/users?status=suspended', documents_to_review: '#/staff/docs', password_resets: '#/staff/resets', open_reports: '#/staff/reports', open_appeals: '#/staff/appeals', bans_to_sign: '#/staff/bans', new_feedback: '#/staff/feedback', subscription_proofs: '#/staff/subs', deals: '#/deals', open_disputes: '#/disputes' };
   setHtml(main, html`<div class="staff-hero"><h1>Staff console</h1><p>${S.user.full_name} - ${o.role_label}</p></div>
     <div class="grid2">${Object.entries(o.counts).map(([k, v]) => html`<a class="stat card-link ${v && k !== 'users' && k !== 'deals' ? 'gold' : 'navy'}" href="${LINKS[k] || '#/staff'}"><b>${v}</b><span>${k.replace(/_/g, ' ')}</span></a>`)}</div>
     <div class="card mt12"><h3>Work</h3>
@@ -28,6 +28,7 @@ export async function consoleView(main) {
       ${can('resets.handle') ? html`<a class="list-item" href="#/staff/resets">${icon('lock', 'sm')} WhatsApp codes: password resets and phone changes</a>` : ''}
       ${can('reports.view') ? html`<a class="list-item" href="#/staff/reports">${icon('alert', 'sm')} Reports (fake users, scams)</a>` : ''}
       ${can('appeals.view') ? html`<a class="list-item" href="#/staff/appeals">${icon('shield', 'sm')} Appeals</a>` : ''}
+      ${can('moderate.ban') ? html`<a class="list-item" href="#/staff/bans">${icon('lock', 'sm')} Permanent bans: second signature</a>` : ''}
       ${can('feedback.view') ? html`<a class="list-item" href="#/staff/feedback">${icon('chat', 'sm')} Website feedback and claims</a>` : ''}
       ${can('subs.review') || can('plans.manage') ? html`<a class="list-item" href="#/staff/subs">${icon('wallet', 'sm')} Pilot subscriptions</a>` : ''}
       ${can('kb.manage') ? html`<a class="list-item" href="#/staff/kb">${icon('chat', 'sm')} Train the help assistant (English and Kinyarwanda)</a>` : ''}
@@ -37,7 +38,7 @@ export async function consoleView(main) {
       ${can('staff.manage') ? html`<a class="list-item" href="#/staff/members">${icon('users', 'sm')} Staff accounts</a>` : ''}
       ${can('audit') ? html`<button class="list-item btn ghost block mt8" data-act="auditVerify">Verify audit history</button><div id="auditOut"></div>` : ''}</div>
     ${o.system ? html`<div class="card"><h3>System (IT)</h3><dl class="kv">${Object.entries(o.system).map(([k, v]) => html`<dt>${k.replace(/_/g, ' ')}</dt><dd>${typeof v === 'boolean' ? (v ? 'yes' : 'no') : v}</dd>`)}</dl>
-      <p class="small muted">Keys and passwords are set in Render > Environment. Logs are in Render > Logs. Health check: <a href="/api/health" target="_blank">/api/health</a>.</p></div>` : ''}`);
+      <p class="small muted">Keys and passwords are set in the server settings (Render: Environment; your own server: /etc/amatashield/amata.env). Logs: Render Logs, or journalctl -u amatashield. Health check: <a href="/api/health" target="_blank">/api/health</a>.</p></div>` : ''}`);
 }
 
 // ---------- users ----------
@@ -104,6 +105,15 @@ export async function appealsView(main) {
     <div class="notice info small">An appeal should be heard by someone who did not make the first decision.</div>
     <div class="card">${list.length ? list.map((a) => html`<div class="list-item"><div class="row between"><a href="#/staff/user/${a.user}"><b>${a.full_name}</b></a>${pill([a.account_status, 'red'])}</div><div class="small muted">${a.category || ''} - ${a.strikes} strike(s) - ${fmtDate(a.created_at)}</div><p>${a.message}</p>
       ${can('appeals.decide') ? html`<div class="btn-row"><button class="btn small gold" data-act="decideAppeal" data-id="${a.id}" data-ok="1">Accept and reinstate</button><button class="btn small ghost" data-act="decideAppeal" data-id="${a.id}" data-ok="0">Reject</button></div>` : ''}</div>`) : html`<div class="empty">No open appeals.</div>`}</div>`);
+}
+
+// ---------- permanent bans: second signature (1.7) ----------
+export async function bansView(main) {
+  const list = await api.get('/staff/bans');
+  setHtml(main, html`${back}<h1 class="mt8">Permanent bans</h1>
+    <div class="notice info small">Closing an account for good needs two people. The account is already suspended while it waits here. If you refuse, it becomes an ordinary suspension with an end date.</div>
+    <div class="card">${list.length ? list.map((b) => html`<div class="list-item"><a href="#/staff/user/${b.user}"><b>${b.full_name}</b></a><div class="small muted">Asked by ${b.asked_by} - ${b.category} - ${b.strikes} strike(s) - ${fmtDate(b.created_at)}</div><p>${b.note || ''}</p>
+      ${b.mine ? html`<div class="small muted">You asked for this ban. Another person must sign.</div>` : html`<div class="btn-row"><button class="btn small danger" data-act="signBan" data-id="${b.id}" data-ok="1">Sign the ban</button><button class="btn small ghost" data-act="signBan" data-id="${b.id}" data-ok="">Refuse</button></div>`}</div>`) : html`<div class="empty">Nothing waits for a signature.</div>`}</div>`);
 }
 
 // ---------- feedback ----------
@@ -181,7 +191,7 @@ export async function emailView(main) {
   setHtml(main, html`${back}<h1 class="mt8">Automatic email</h1>
     <div class="card"><dl class="kv"><dt>Provider</dt><dd>${d.provider || 'not set'}</dd><dt>Sender</dt><dd>${d.mail_from || 'not set'}</dd><dt>Working</dt><dd>${d.ready ? pill(['yes', 'green']) : pill(['no', 'red'])}</dd><dt>Site address in emails</dt><dd>${d.public_url || 'not set'}</dd></dl>
       <div class="grid2 mt8">${Object.entries(d.counts).map(([k, v]) => html`<div class="stat ${k === 'FAILED' && v ? 'red' : 'navy'}"><b>${v}</b><span>${k.toLowerCase()}</span></div>`)}</div>
-      ${d.ready ? '' : html`<div class="notice small">Emails are not sent yet. In Render > Environment add BREVO_API_KEY (free Brevo account, 300 emails a day) and MAIL_FROM (a sender email you verified in Brevo). Render's free plan blocks Gmail SMTP.</div>`}
+      ${d.ready ? '' : html`<div class="notice small">Emails are not sent yet. In the server settings add BREVO_API_KEY (free Brevo account, 300 emails a day) and MAIL_FROM (a sender email you verified in Brevo). Render's free plan blocks Gmail SMTP.</div>`}
       <div class="btn-row mt8"><button class="btn small gold" data-act="emailTest">Send a test email</button><button class="btn small ghost" data-act="emailRetry">Retry failed emails</button><button class="btn small ghost" data-act="reload">Refresh</button></div></div>
     <div class="card"><h3>Last 30 emails</h3><p class="small muted">The text of each email is erased once it is sent. Records are deleted after 30 days.</p>
       ${d.recent.length ? d.recent.map((m) => html`<div class="list-item"><div class="row between"><b>${m.subject}</b>${pill(EMAIL_PILL[m.status] || [m.status, ''])}</div><div class="small muted">${m.to_addr} - ${fmtDate(m.created_at)} - tries ${m.attempts}${m.provider ? ' - ' + m.provider : ''}</div>${m.last_error ? html`<div class="small err">${m.last_error}</div>` : ''}</div>`) : html`<div class="empty">No emails yet.</div>`}</div>`);
@@ -218,6 +228,8 @@ export const actions = {
   emailTest: () => formSheet({ title: 'Send a test email', fields: [{ name: 'to', label: 'Send to', type: 'email', required: true, value: S.user.email || '' }],
     onSubmit: async (v) => { const r = await api.post('/staff/email/test', v); toast(r.message); setTimeout(refresh, 4000); } }),
   emailRetry: async () => { const r = await api.post('/staff/email/retry'); toast(r.message); refresh(); },
+  signBan: (el) => formSheet({ title: el.dataset.ok ? 'Sign the permanent ban' : 'Refuse the ban', submitLabel: el.dataset.ok ? 'Sign' : 'Refuse', danger: !!el.dataset.ok, fields: [{ name: 'note', label: 'Reason', type: 'textarea', required: true, maxlength: 1000 }],
+    onSubmit: async (v) => { await api.post(`/staff/bans/${el.dataset.id}/sign`, { sign: !!el.dataset.ok, note: v.note }); toast('Decision saved'); refresh(); } }),
   moderate: (el) => {
     const a = el.dataset.do, id = el.dataset.id;
     const title = { WARNING: 'Warn this user', SUSPENSION: 'Suspend this user', BAN: 'Ban this user permanently', REINSTATE: 'Reinstate this user' }[a];
@@ -227,7 +239,7 @@ export const actions = {
         ...(a === 'SUSPENSION' ? [{ name: 'days', label: 'Days (depends on the case)', type: 'number', min: 1, max: 365, value: 7, required: true }] : []),
         ...(a === 'WARNING' || a === 'SUSPENSION' ? [{ name: 'strike', label: 'Count as a strike (fake post, booked milk sold elsewhere...). The 3rd strike bans the account.', type: 'checkbox' }] : []),
         { name: 'note', label: 'Internal reason (kept in the case file)', type: 'textarea', required: a === 'SUSPENSION' || a === 'BAN' }],
-      onSubmit: async (v) => { const r = await api.post(`/staff/users/${id}/moderate`, { action: a, ...v }); toast(r.auto_ban ? 'Third strike: account banned' : 'Done'); refresh(); } });
+      onSubmit: async (v) => { const r = await api.post(`/staff/users/${id}/moderate`, { action: a, ...v }); toast(r.waits_second_signature ? 'Suspended now. The ban waits for a second signature.' : r.auto_ban ? 'Third strike: account banned' : 'Done'); refresh(); } });
   },
   reviewDoc: (el) => {
     const ok = el.dataset.ok === '1';
@@ -254,7 +266,7 @@ export const actions = {
         ...(up ? [{ name: 'action', label: 'Action on the account', type: 'select', options: [{ value: '', label: 'No action' }, { value: 'WARNING', label: 'Warning' }, { value: 'SUSPENSION', label: 'Temporary suspension' }, ...(can('moderate.ban') ? [{ value: 'BAN', label: 'Permanent ban' }] : [])] },
           { name: 'category', label: 'Document not followed', type: 'select', options: CAT }, { name: 'days', label: 'Suspension days', type: 'number', min: 1, max: 365, value: 7 },
           { name: 'strike', label: 'Count as a strike (3 strikes = ban)', type: 'checkbox', value: true }] : [])],
-      onSubmit: async (v) => { const body = { uphold: up, note: v.note }; if (up && v.action) Object.assign(body, { action: v.action, category: v.category, days: v.days, strike: v.strike }); const r = await api.post(`/staff/reports/${el.dataset.id}/decide`, body); toast(r.enforcement && r.enforcement.auto_ban ? 'Third strike: account banned' : 'Decision saved'); refresh(); } });
+      onSubmit: async (v) => { const body = { uphold: up, note: v.note }; if (up && v.action) Object.assign(body, { action: v.action, category: v.category, days: v.days, strike: v.strike }); const r = await api.post(`/staff/reports/${el.dataset.id}/decide`, body); toast(r.enforcement && r.enforcement.waits_second_signature ? 'Suspended now. The ban waits for a second signature.' : r.enforcement && r.enforcement.auto_ban ? 'Third strike: account banned' : 'Decision saved'); refresh(); } });
   },
   decideAppeal: (el) => formSheet({ title: el.dataset.ok === '1' ? 'Accept appeal' : 'Reject appeal', fields: [{ name: 'note', label: 'Reason', type: 'textarea', required: true }],
     onSubmit: async (v) => { await api.post(`/staff/appeals/${el.dataset.id}/decide`, { accept: el.dataset.ok === '1', note: v.note }); refresh(); } }),

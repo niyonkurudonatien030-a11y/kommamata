@@ -6,7 +6,7 @@ from ..common import (REGISTERABLE_ROLES, ApiError, check_password_strength, fie
                       normalise_phone)
 from ..database import get_db
 from ..security import (hash_password, login_required, throttle_check, throttle_clear, throttle_fail, verify_password)
-from ..services import moderation, readiness
+from ..services import devices, moderation, readiness
 from ..staff import permissions, staff_role
 from flask import current_app
 
@@ -134,8 +134,7 @@ def register():
                    (vid, uid, doc_type, doc_number, readiness.doc_key(doc_number), fname, mime, sha, ts))
         audit.log(db, "VERIFICATION_DOC_UPLOADED", uid, None, {"doc": vid, "type": doc_type, "at": "registration"})
         notify_staff(db, "docs.review", f"New account {name}: {doc_type.replace('_', ' ')} to review.", "#/staff/docs")
-    session.clear()
-    session["uid"] = uid
+    devices.start(db, uid)
     session.permanent = True
     u = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     return jsonify({"user": user_json(db, u)}), 201
@@ -163,8 +162,7 @@ def _finish_login(db, u):
                         "appeal_open": bool(has_open)}), 403
     u = db.execute("SELECT * FROM users WHERE id=?", (u["id"],)).fetchone()
     db.execute("UPDATE users SET last_seen_at=? WHERE id=?", (iso(), u["id"]))
-    session.clear()
-    session["uid"] = u["id"]
+    devices.start(db, u["id"])
     session.permanent = True
     return jsonify({"user": user_json(db, u), "note": note})
 
@@ -240,6 +238,8 @@ def google_pending():
 
 @bp.post("/auth/logout")
 def logout():
+    if g.get("login_id"):
+        devices.sign_out(get_db(), g.user["id"], only=g.login_id)
     session.clear()
     return jsonify({"ok": True})
 
@@ -272,6 +272,8 @@ def update_me():
         from ..common import check_email
         vals["email"] = check_email(vals["email"])
     email_changed = (vals["email"] or None) != (u["email"] or None)
+    if email_changed:
+        devices.require_unprotected(u)
     db.execute("UPDATE users SET full_name=?, email=?, business_name=?, district=?, sector=?, latitude=?, longitude=?, "
                "vehicle_type=?, updated_at=? WHERE id=?", (*vals.values(), iso(), u["id"]))
     if email_changed:
@@ -295,8 +297,9 @@ def change_password():
         check_password_strength(d.get("new_password"))
     db.execute("UPDATE users SET password_hash=?, must_change_password=0, updated_at=? WHERE id=?",
                (hash_password(d["new_password"]), iso(), g.user["id"]))
-    audit.log(db, "PASSWORD_CHANGED", g.user["id"], None, {})
-    return jsonify({"ok": True})
+    signed_out = devices.keep_this_one(db, g.user["id"])      # 1.7: a new password signs the other devices out
+    audit.log(db, "PASSWORD_CHANGED", g.user["id"], None, {"devices_signed_out": signed_out})
+    return jsonify({"ok": True, "devices_signed_out": signed_out})
 
 
 @bp.get("/users/me/payment-methods")
@@ -311,9 +314,14 @@ def list_methods():
 def add_method():
     d = json_body()
     db = get_db()
+    devices.require_unprotected(g.user)
+    first = not db.execute("SELECT 1 FROM payment_methods WHERE user_id=?", (g.user["id"],)).fetchone()
     mt = field(d, "method_type", choices=("momo_code", "momo_phone", "bank", "other"))
     cur = db.execute("INSERT INTO payment_methods (user_id, method_type, label, account_value, created_at) VALUES (?,?,?,?,?)",
                      (g.user["id"], mt, field(d, "label", maxlen=60), field(d, "account_value", maxlen=80), iso()))
+    if not first:
+        from ..services.notifier import notify
+        notify(db, g.user["id"], "A new payment method was added to your account. If this was not you, protect your account now.", "#/security")
     return jsonify({"id": cur.lastrowid}), 201
 
 

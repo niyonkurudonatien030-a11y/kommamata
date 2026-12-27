@@ -11,7 +11,7 @@ from ..common import (ApiError, check_email, check_password_strength, field, iso
                       normalise_phone)
 from ..database import get_db
 from ..security import hash_password, login_required, throttle_check, throttle_fail, verify_password
-from ..services import mailer, moderation, otp
+from ..services import devices, mailer, moderation, otp
 from ..services.notifier import notify_staff
 from ..services.storage import sniff_mime
 
@@ -64,6 +64,7 @@ def reset_confirm():
         raise ApiError("This code has expired or was never sent. Ask for a new code.", 400, "CODE_EXPIRED")
     otp.check(db, u["id"], "reset", d.get("code"))
     db.execute("UPDATE users SET password_hash=?, updated_at=? WHERE id=?", (hash_password(pw), iso(), u["id"]))
+    devices.sign_out(db, u["id"])                 # 1.7: whoever was logged in with the old password is signed out
     db.execute("UPDATE reset_requests SET status='DONE' WHERE user_id=? AND status IN ('PENDING','CODE_SENT')", (u["id"],))
     audit.log(db, "PASSWORD_RESET_DONE", u["id"], None, {})
     return jsonify({"ok": True, "message": "Password changed. You can log in now."})
@@ -74,6 +75,7 @@ def reset_confirm():
 @login_required()
 def email_send_code():
     db, d = get_db(), json_body()
+    devices.require_unprotected(g.user)
     email = check_email(field(d, "email", required=False, default=g.user["email"], maxlen=120) or "")
     if not mailer.enabled():
         raise ApiError("Email is not set up on this server yet.", 503, "EMAIL_OFF")
@@ -90,6 +92,7 @@ def email_send_code():
 @login_required()
 def email_verify():
     db, d = get_db(), json_body()
+    devices.require_unprotected(g.user)
     row = otp.check(db, g.user["id"], "email_verify", d.get("code"))
     if db.execute("SELECT 1 FROM users WHERE lower(email)=lower(?) AND email_verified=1 AND id!=?", (row["target"], g.user["id"])).fetchone():
         raise ApiError("Another account already uses this email for login. Use a different email.", 409)
@@ -128,6 +131,7 @@ def deactivate_me():
     if g.user["role"] == "admin":
         raise ApiError("Staff accounts are closed by the owner", 409)
     moderation.set_status(db, g.user["id"], "self_deactivated")
+    devices.sign_out(db, g.user["id"])
     audit.log(db, "ACCOUNT_DEACTIVATED_BY_USER", g.user["id"], None, {})
     session.clear()
     return jsonify({"ok": True, "message": "Your account is deactivated. Log in again any time to reactivate it."})
@@ -138,6 +142,7 @@ def deactivate_me():
 def delete_me():
     db, d, u = get_db(), json_body(), g.user
     _require_password(d)
+    devices.require_unprotected(u)
     if u["role"] == "admin":
         raise ApiError("Staff accounts are closed by the owner", 409)
     if field(d, "confirm") != "DELETE":
@@ -148,6 +153,9 @@ def delete_me():
         raise ApiError("Finish or cancel your open deals first, then delete the account.", 409)
     db.execute("UPDATE listings SET status='CANCELLED' WHERE owner_id=? AND status='OPEN'", (u["id"],))
     db.execute("DELETE FROM follows WHERE follower_id=? OR followee_id=?", (u["id"], u["id"]))
+    for table in ("milk_alerts", "saved_listings", "blocks"):
+        db.execute(f"DELETE FROM {table} WHERE user_id=?", (u["id"],))
+    devices.sign_out(db, u["id"])
     db.execute("UPDATE users SET account_status='closed', is_active=0, closed_at=?, updated_at=? WHERE id=?", (iso(), iso(), u["id"]))
     audit.log(db, "ACCOUNT_CLOSED_BY_USER", u["id"], None, {})
     session.clear()
@@ -253,6 +261,7 @@ def phone_change_request():
     db, d, u = get_db(), json_body(), g.user
     if u["role"] == "admin":
         raise ApiError("Staff accounts do not use a phone number", 409)
+    devices.require_unprotected(u)
     key = ("phone-change", u["id"])
     throttle_check(current_app.config, key)
     if not verify_password(u["password_hash"], str(d.get("password") or "")):
@@ -286,6 +295,7 @@ def phone_change_status():
 def phone_change_confirm():
     from ..services.notifier import notify
     db, d, u = get_db(), json_body(), g.user
+    devices.require_unprotected(u)
     r = db.execute("SELECT * FROM phone_change_requests WHERE user_id=? AND status='CODE_SENT' ORDER BY id DESC LIMIT 1",
                    (u["id"],)).fetchone()
     if not r:

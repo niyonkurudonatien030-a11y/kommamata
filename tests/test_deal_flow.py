@@ -129,7 +129,7 @@ class FullJourneyTests(BaseCase):
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(r.get_json()["result"], "WITHIN_AGREED_RANGE")
         self.assertEqual(r.get_json()["transaction_status"], "IN_TRANSIT")
-        self.assertEqual(driver.post(f"/api/transactions/{tx}/arrived").status_code, 200)
+        self.assertEqual(driver.post(f"/api/transactions/{tx}/arrived", {"no_code_reason": "Buyer has no phone today"}).status_code, 200)
         # buyer cannot decide before recording an arrival check
         self.assertEqual(buyer.post(f"/api/transactions/{tx}/decision", {"decision": "accept"}).status_code, 409)
         ev2 = self.photo(buyer, tx, "lactometer_photo")
@@ -207,7 +207,7 @@ class FullJourneyTests(BaseCase):
         tx = self.agreed_deal(farmer, buyer)
         farmer.post(f"/api/transactions/{tx}/transport/self")
         farmer.post(f"/api/transactions/{tx}/quality", {"stage": "PICKUP", "evidence_id": self.photo(farmer, tx), "reading_sg": 1.03})
-        farmer.post(f"/api/transactions/{tx}/arrived")
+        farmer.post(f"/api/transactions/{tx}/arrived", {"no_code_reason": "Buyer has no phone today"})
         buyer.post(f"/api/transactions/{tx}/quality", {"stage": "ARRIVAL", "evidence_id": self.photo(buyer, tx), "reading_sg": 1.02})
         self.assertEqual(buyer.post(f"/api/transactions/{tx}/decision", {"decision": "reject"}).status_code, 422)
         r = buyer.post(f"/api/transactions/{tx}/decision", {"decision": "reject", "reason": "Smells sour and reading is low", "category": "quality"})
