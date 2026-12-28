@@ -114,3 +114,10 @@ scripts/backup.py (database + evidence backup)  scripts/create_admin.py (staff a
 
 ## Limitations
 Single-server SQLite; no SMS or USSD (see the technical report for the SMS plan); server-generated notification texts are in English; Kinyarwanda translations need review by a fluent speaker; legal documents need review by a lawyer in Rwanda before large-scale use; quality ranges are written by the deal parties, not taken from a Rwandan standard.
+
+## Help and Kinyarwanda
+
+- Every page has a **Help** button. It answers from `frontend/js/help-data.json`, also while Bwiyando AI sleeps. Harder questions go to Bwiyando AI at https://bwiyandai.onrender.com (written in the HTML pages as `data-ai`, and in `backend/app.py` in the security policy).
+  Only the question is sent: no name, no account. "Contact the help desk" opens the page where a person answers.
+- Red messages, error pages and the sign-in page have their own help buttons.
+- `frontend/js/i18n.js` has about 385 more texts, with the messages of the server. The legal page keeps its Kinyarwanda summary, because it promises a full version only after a lawyer has read it.

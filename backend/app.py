@@ -178,7 +178,7 @@ def create_app(overrides=None):
             resp.headers["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' blob:; "
                 "script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; "
-                "frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; "
+                "frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://bwiyandai.onrender.com; "
                 "worker-src 'self'; frame-ancestors 'none'")
         elif resp.mimetype == "application/json":
             resp.headers["Cache-Control"] = "no-store"

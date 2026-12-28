@@ -53,7 +53,7 @@ export async function verifyView(main) {
   const [{ user: u }, docs] = await Promise.all([api.get('/auth/me'), api.get('/users/me/documents')]);
   const org = ['company', 'cooperative'].includes(u.account_kind);
   setHtml(main, html`<a href="#/me">&larr; Me</a><h1 class="mt8">Verification</h1>
-    <div class="card">${u.is_verified ? html`<div class="notice ok">Your account is verified.</div>` : html`<div class="notice">Not verified yet.</div>`}
+    <div class="card">${u.is_verified ? html`<div class="notice ok">Your account is verified.</div>` : html`<div class="notice">Not verified yet.</div>`} <button class="btn ghost small mt8" type="button" data-help="How do I get the Verified badge?">Help with verification</button>
       <p class="small">${org ? 'Companies and cooperatives must upload a document showing they operate legally (for example RDB company registration or RCA cooperative certificate).' : 'Upload your national ID number and a photo of it. If you do not have an ID card, use a passport, driving licence or another document that shows who you are.'}</p>
       <p class="small muted">Only staff who verify users can see the full number and the file. The Verified badge shows that staff checked your document; it is not a guarantee.</p>
       <button class="btn gold block" data-act="uploadDoc" data-org="${org ? 1 : ''}">${icon('file', 'sm')} Upload a document</button></div>
@@ -63,7 +63,7 @@ export async function verifyView(main) {
 // ---------- help ----------
 export async function helpView(main) {
   const [mine, reports] = await Promise.all([api.get('/feedback/mine'), api.get('/reports/mine')]);
-  setHtml(main, html`<h1>Help</h1><div id="chat"></div>
+  setHtml(main, html`<h1>Help</h1><button class="btn gold block mb8" type="button" data-help>Ask Bwiyando AI</button><div id="chat" class="mt12"></div>
     <div class="card mt12"><h3>${icon('chat')} Tell the AmataShield team</h3><p class="small">Rate the website, report a bug, suggest an idea, or make a complaint or claim. The team reads every message.</p>
       <div class="btn-row"><button class="btn gold" data-act="siteFeedback" data-kind="rating">Rate the website</button><button class="btn ghost" data-act="siteFeedback" data-kind="bug">Report a bug</button></div>
       <div class="btn-row mt8"><button class="btn ghost" data-act="siteFeedback" data-kind="idea">Suggest an idea</button><button class="btn ghost" data-act="siteFeedback" data-kind="complaint">Complaint or claim</button></div></div>

@@ -55,7 +55,7 @@ async function render() {
     const m = hash.match(re);
     if (m) {
       try { await fn(...m.slice(1)); }
-      catch (e) { setHtml(main, html`<div class="card"><h3>Something went wrong</h3><div class="err">${e.message}</div><button class="btn" data-act="reload">Try again</button></div>`); }
+      catch (e) { setHtml(main, html`<div class="card"><h3>Something went wrong</h3><div class="err">${e.message}</div><button class="btn" data-act="reload">Try again</button> <button class="btn ghost" type="button" data-help>Ask Bwiyando AI</button> <a class="btn ghost" href="#/help">Contact the help desk</a></div>`); }
       return;
     }
   }
